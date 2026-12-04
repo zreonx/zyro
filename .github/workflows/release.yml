@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Tag name to build and publish'
         required: false
-        default: 'v1.1.0'
+        default: 'v1.1.1'
         type: string
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
           Offline-first Android video player built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, Hilt, and Media3 ExoPlayer.
 
           ## Highlights
-          - **Brand, Icon & Design System (\`:core:designsystem\`, \`:app\`):** Minimalist Z-Play prism adaptive & Android 13+ monochrome launcher icon, Gallery Alabaster (light) & Cinema Obsidian (dark) palettes, centralized \`ZyroMotion\` & \`ZyroDimens\` tokens, and unified minimalist library/folders/playlists/settings UI.
+          - **Brand, Icon & Design System (\`:core:designsystem\`, \`:app\`):** Minimalist dark obsidian adaptive & Android 13+ monochrome launcher icon with a rounded electric-blue play triangle, Gallery Alabaster (light) & Cinema Obsidian (dark) palettes, centralized \`ZyroMotion\` & \`ZyroDimens\` tokens, and unified minimalist library/folders/playlists/settings UI.
           - **Playback Engine & Cinema Player (\`:playback:*\`, \`:feature:player\`):** Media3 ExoPlayer + \`MediaSessionService\` with background audio/video continuation, custom cinema timeline scrubber with buffered & A-B markers, vignette overlays, frosted HUD meters, speed control (\`0.25x–4.0x\`), sleep timer, A-B repeat, aspect ratio modes, and Picture-in-Picture (PiP).
           - **Local Media Library & Folders (`:core:media`, `:core:database`, `:feature:home`, `:feature:folders`):** Scoped MediaStore scanning + Storage Access Framework (SAF) folder linking, bounded memory/disk thumbnail cache, search, filters, sorting, Continue Watching, and playback history.
           - **Playlists (`:feature:playlists`):** Persistent Room-backed playlists with item reordering and queue playback.

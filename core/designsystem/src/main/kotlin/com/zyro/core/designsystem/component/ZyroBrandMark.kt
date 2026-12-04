@@ -20,11 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.theme.ZyroTheme
 
 private val BrandBadgeBackground = Color(0xFF0A0C12)
-private val BrandGlyphIvory = Color(0xFFF8FAFF)
-private val BrandAccentIndigo = Color(0xFF6E7BFF)
+private val BrandPlayBlue = Color(0xFF4D6BFF)
 
 /**
- * ZYRO geometric Z-Play prism brand mark matching the adaptive launcher identity.
+ * Minimal ZYRO dark emblem with a generously rounded blue play triangle matching the launcher icon.
  */
 @Composable
 fun ZyroBrandMark(
@@ -32,8 +31,7 @@ fun ZyroBrandMark(
     size: Dp = 32.dp,
     showBadgeContainer: Boolean = true,
     badgeColor: Color = BrandBadgeBackground,
-    glyphColor: Color = if (showBadgeContainer) BrandGlyphIvory else ZyroTheme.colors.textPrimary,
-    accentColor: Color = if (showBadgeContainer) BrandAccentIndigo else ZyroTheme.colors.accent,
+    accentColor: Color = if (showBadgeContainer) BrandPlayBlue else ZyroTheme.colors.accent,
 ) {
     val shape = RoundedCornerShape(size * 0.28f)
     Box(
@@ -55,32 +53,20 @@ fun ZyroBrandMark(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.fillMaxSize(if (showBadgeContainer) 0.68f else 0.92f)) {
-            val scaleX = this.size.width / 49f
-            val scaleY = this.size.height / 49f
+        Canvas(modifier = Modifier.fillMaxSize(if (showBadgeContainer) 0.72f else 0.92f)) {
+            val scaleX = this.size.width / 48f
+            val scaleY = this.size.height / 48f
 
             fun x(v: Float) = v * scaleX
             fun y(v: Float) = v * scaleY
 
-            val zPath = Path().apply {
-                moveTo(x(2.0f), y(4.5f))
-                lineTo(x(31.5f), y(4.5f))
-                lineTo(x(31.5f), y(10.3f))
-                lineTo(x(9.5f), y(38.0f))
-                lineTo(x(31.5f), y(38.0f))
-                lineTo(x(31.5f), y(44.5f))
-                lineTo(x(2.0f), y(44.5f))
-                lineTo(x(2.0f), y(38.7f))
-                lineTo(x(24.0f), y(11.0f))
-                lineTo(x(2.0f), y(11.0f))
-                close()
-            }
-            drawPath(path = zPath, color = glyphColor)
-
             val playPath = Path().apply {
-                moveTo(x(31.5f), y(16.0f))
-                lineTo(x(47.5f), y(24.5f))
-                lineTo(x(31.5f), y(33.0f))
+                moveTo(x(8.0f), y(11.5f))
+                quadraticTo(x(8.0f), y(3.0f), x(15.39f), y(7.2f))
+                lineTo(x(37.61f), y(19.8f))
+                quadraticTo(x(45.0f), y(24.0f), x(37.61f), y(28.2f))
+                lineTo(x(15.39f), y(40.8f))
+                quadraticTo(x(8.0f), y(45.0f), x(8.0f), y(36.5f))
                 close()
             }
             drawPath(path = playPath, color = accentColor)

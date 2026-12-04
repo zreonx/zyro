@@ -345,7 +345,7 @@ private fun AboutSection() {
                 },
                 trailing = {
                     ZyroBadge(
-                        text = "v1.1.0",
+                        text = "v1.1.1",
                         containerColor = ZyroTheme.colors.surfaceSubtle,
                         contentColor = ZyroTheme.colors.textSecondary,
                     )
