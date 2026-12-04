@@ -1,0 +1,85 @@
+name: Release ZYRO
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag name to build and publish'
+        required: false
+        default: 'v1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, Verify & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Verify tests, Lint, Detekt, and build APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest :core:model:test :domain:settings:test :domain:media:test :playback:api:test lintDebug detekt assembleDebug assembleRelease --no-daemon
+
+      - name: Prepare release assets and notes
+        env:
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'v1.0.0' }}
+        run: |
+          mkdir -p release-assets
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "release-assets/zyro-${TAG_NAME}-release-unsigned.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "release-assets/zyro-${TAG_NAME}-debug.apk"
+          (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
+
+          cat <<EOF > release-notes.md
+          # ZYRO ${TAG_NAME} — Play Without Limits.
+
+          Offline-first Android video player built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, Hilt, and Media3 ExoPlayer.
+
+          ## Highlights
+          - **Playback Engine (`:playback:*`):** Media3 ExoPlayer + \`MediaSessionService\` with background audio/video continuation, audio focus/noisy handling, \`WAKE_MODE_LOCAL\`, speed control (\`0.25x–4.0x\`), sleep timer, A-B repeat, aspect ratio modes, and Picture-in-Picture (PiP).
+          - **Local Media Library & Folders (`:core:media`, `:core:database`, `:feature:home`, `:feature:folders`):** Scoped MediaStore scanning + Storage Access Framework (SAF) folder linking, bounded memory/disk thumbnail cache, search, filters, sorting, Continue Watching, and playback history.
+          - **Playlists (`:feature:playlists`):** Persistent Room-backed playlists with item reordering and queue playback.
+          - **Custom Player & Subtitles (`:feature:player`):** Edge-safe gesture controls (seek, brightness, volume, speed boost, pinch zoom, screen lock), audio/subtitle track selection, external \`.srt\`/\`.vtt\`/\`.ass\`/\`.ttml\` subtitles, sync offset, and font sizing.
+          - **Privacy & Offline Design:** Zero \`INTERNET\` permission, zero \`MANAGE_EXTERNAL_STORAGE\`, and zero bundled FFmpeg binaries.
+            > **Privacy Note:** Hidden Media is a non-encrypted local library visibility filter (not an encrypted vault).
+
+          ## Downloads
+          - \`zyro-${TAG_NAME}-debug.apk\`: Ready for quick local/test sideloading.
+          - \`zyro-${TAG_NAME}-release-unsigned.apk\`: Shrunk/R8-minified release build (**unsigned** — sign with your release keystore before public distribution).
+          - \`SHA256SUMS.txt\`: Checksums for attached APKs.
+          EOF
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'v1.0.0' }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release edit "$TAG_NAME" --title "ZYRO ${TAG_NAME}" --notes-file release-notes.md
+            gh release upload "$TAG_NAME" release-assets/* --clobber
+          else
+            gh release create "$TAG_NAME" release-assets/* --title "ZYRO ${TAG_NAME}" --notes-file release-notes.md
+          fi
