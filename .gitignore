@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+.kotlin/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.DS_Store
+*.hprof
+*.log
+captures/
+.navigation/
+.cxx/
+*.apk
+*.ap_
+*.aab
+
+# Detekt / Lint reports
+**/build/reports/
