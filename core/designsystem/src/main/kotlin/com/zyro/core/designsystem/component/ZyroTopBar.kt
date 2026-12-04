@@ -18,13 +18,15 @@ import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.theme.ZyroTheme
 
 /**
- * Compact top bar with crisp title hierarchy, optional subtitle, and trailing actions.
+ * Minimalist top bar with crisp title hierarchy, optional subtitle, leading brand/back slot,
+ * and trailing actions.
  */
 @Composable
 fun ZyroTopBar(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    showDivider: Boolean = false,
     leadingContent: @Composable (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -79,6 +81,8 @@ fun ZyroTopBar(
                 content = actions,
             )
         }
-        ZyroDivider()
+        if (showDivider) {
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+        }
     }
 }

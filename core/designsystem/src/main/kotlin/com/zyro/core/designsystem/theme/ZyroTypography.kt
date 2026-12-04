@@ -19,6 +19,8 @@ data class ZyroTypography(
     val body: TextStyle,
     val label: TextStyle,
     val caption: TextStyle,
+    val numeric: TextStyle,
+    val overline: TextStyle,
 )
 
 val ZyroDefaultTypography = ZyroTypography(
@@ -41,13 +43,13 @@ val ZyroDefaultTypography = ZyroTypography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
         lineHeight = 25.sp,
-        letterSpacing = 0.sp,
+        letterSpacing = (-0.1).sp,
     ),
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
-        lineHeight = 24.sp,
+        lineHeight = 23.sp,
         letterSpacing = 0.sp,
     ),
     body = TextStyle(
@@ -62,14 +64,29 @@ val ZyroDefaultTypography = ZyroTypography(
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.15.sp,
+        letterSpacing = 0.1.sp,
     ),
     caption = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 17.sp,
-        letterSpacing = 0.2.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.15.sp,
+    ),
+    numeric = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.1.sp,
+        fontFeatureSettings = "tnum",
+    ),
+    overline = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.8.sp,
     ),
 )
 

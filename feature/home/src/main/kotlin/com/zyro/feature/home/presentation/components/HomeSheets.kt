@@ -1,5 +1,6 @@
 package com.zyro.feature.home.presentation.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,12 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,12 +20,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.zyro.core.common.media.FileSizeFormatter
 import com.zyro.core.common.playback.TimeFormatter
 import com.zyro.core.designsystem.component.ZyroDivider
 import com.zyro.core.designsystem.component.ZyroListRow
+import com.zyro.core.designsystem.component.ZyroModalBottomSheet
+import com.zyro.core.designsystem.component.ZyroPrimaryButton
 import com.zyro.core.designsystem.component.ZyroSegmentedSelector
+import com.zyro.core.designsystem.component.ZyroSheetHeader
+import com.zyro.core.designsystem.component.ZyroTextField
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.domain.media.PlaylistSummary
@@ -37,7 +38,8 @@ import com.zyro.domain.media.SortOrder
 import com.zyro.domain.media.VideoMedia
 import com.zyro.domain.media.VideoSortField
 
-@OptIn(ExperimentalMaterial3Api::class)
+private const val CHECK_ICON_SIZE_DP = 18
+
 @Composable
 fun HomeSortSheet(
     currentField: VideoSortField,
@@ -47,22 +49,14 @@ fun HomeSortSheet(
 ) {
     var selectedOrder by remember(currentOrder) { mutableStateOf(currentOrder) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = ZyroTheme.colors.surface,
-        contentColor = ZyroTheme.colors.textPrimary,
-    ) {
+    ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = ZyroTheme.spacing.xl),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
         ) {
-            Text(
-                text = "Sort Videos",
-                style = ZyroTheme.typography.title,
-                color = ZyroTheme.colors.textPrimary,
-                modifier = Modifier.padding(horizontal = ZyroTheme.spacing.lg),
+            ZyroSheetHeader(
+                title = "Sort Videos",
+                subtitle = "Choose ordering and field",
             )
             ZyroSegmentedSelector(
                 options = SortOrder.entries,
@@ -71,9 +65,9 @@ fun HomeSortSheet(
                     if (order == SortOrder.ASCENDING) "Ascending" else "Descending"
                 },
                 onOptionSelected = { selectedOrder = it },
-                modifier = Modifier.padding(horizontal = ZyroTheme.spacing.lg),
+                modifier = Modifier.padding(horizontal = ZyroTheme.spacing.xl),
             )
-            ZyroDivider()
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             VideoSortField.entries.forEach { field ->
                 val label = when (field) {
                     VideoSortField.TITLE -> "Title"
@@ -81,15 +75,19 @@ fun HomeSortSheet(
                     VideoSortField.DURATION -> "Duration"
                     VideoSortField.SIZE -> "File Size"
                 }
+                val isSelected = field == currentField
                 ZyroListRow(
                     title = label,
-                    trailing = if (field == currentField) {
+                    modifier = Modifier.background(
+                        if (isSelected) ZyroTheme.colors.accentContainer else Color.Transparent,
+                    ),
+                    trailing = if (isSelected) {
                         {
                             Icon(
                                 imageVector = ZyroIcons.Check,
                                 contentDescription = "Selected",
                                 tint = ZyroTheme.colors.accent,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(CHECK_ICON_SIZE_DP.dp),
                             )
                         }
                     } else {
@@ -102,7 +100,6 @@ fun HomeSortSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeHistorySheet(
     history: List<VideoMedia>,
@@ -110,30 +107,12 @@ fun HomeHistorySheet(
     onClearHistory: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = ZyroTheme.colors.surface,
-        contentColor = ZyroTheme.colors.textPrimary,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = ZyroTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ZyroTheme.spacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Recently Played",
-                    style = ZyroTheme.typography.title,
-                    color = ZyroTheme.colors.textPrimary,
-                )
-                if (history.isNotEmpty()) {
+    ZyroModalBottomSheet(onDismissRequest = onDismiss) {
+        ZyroSheetHeader(
+            title = "Recently Played",
+            subtitle = if (history.isEmpty()) "No history" else "${history.size} item(s)",
+            trailing = if (history.isNotEmpty()) {
+                {
                     TextButton(onClick = onClearHistory) {
                         Text(
                             text = "Clear",
@@ -142,32 +121,33 @@ fun HomeHistorySheet(
                         )
                     }
                 }
-            }
-            ZyroDivider()
-            if (history.isEmpty()) {
-                Text(
-                    text = "No playback history recorded yet.",
-                    style = ZyroTheme.typography.body,
-                    color = ZyroTheme.colors.textSecondary,
-                    modifier = Modifier.padding(ZyroTheme.spacing.lg),
-                )
             } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = ZyroTheme.spacing.md)) {
-                    items(items = history, key = { it.id }) { item ->
-                        ZyroListRow(
-                            title = item.title,
-                            subtitle = "${item.folderName} • Played ${item.playCount}x",
-                            leadingIcon = ZyroIcons.Play,
-                            onClick = { onPlayVideo(item) },
-                        )
-                    }
+                null
+            },
+        )
+        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+        if (history.isEmpty()) {
+            Text(
+                text = "No playback history recorded yet.",
+                style = ZyroTheme.typography.body,
+                color = ZyroTheme.colors.textSecondary,
+                modifier = Modifier.padding(ZyroTheme.spacing.xl),
+            )
+        } else {
+            LazyColumn(contentPadding = PaddingValues(vertical = ZyroTheme.spacing.xs)) {
+                items(items = history, key = { it.id }) { item ->
+                    ZyroListRow(
+                        title = item.title,
+                        subtitle = "${item.folderName} • Played ${item.playCount}x",
+                        leadingIcon = ZyroIcons.Play,
+                        onClick = { onPlayVideo(item) },
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeMediaDetailsSheet(
     video: VideoMedia,
@@ -183,72 +163,49 @@ fun HomeMediaDetailsSheet(
         "Unknown"
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = ZyroTheme.colors.surface,
-        contentColor = ZyroTheme.colors.textPrimary,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = ZyroTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
-        ) {
-            Text(
-                text = video.displayName,
-                style = ZyroTheme.typography.title,
-                color = ZyroTheme.colors.textPrimary,
-                modifier = Modifier.padding(horizontal = ZyroTheme.spacing.lg),
-            )
-            Text(
-                text = "${video.folderName} • ${video.sourceType.name}",
-                style = ZyroTheme.typography.caption,
-                color = ZyroTheme.colors.textSecondary,
-                modifier = Modifier.padding(
-                    horizontal = ZyroTheme.spacing.lg,
-                    vertical = ZyroTheme.spacing.xs,
-                ),
-            )
-            ZyroDivider()
-            ZyroListRow(
-                title = "Duration",
-                subtitle = TimeFormatter.formatDuration(video.durationMs),
-            )
-            ZyroListRow(
-                title = "Resolution & Format",
-                subtitle = "$resolution • ${video.mimeType ?: "video"}",
-            )
-            ZyroListRow(
-                title = "Size",
-                subtitle = FileSizeFormatter.formatBytes(video.sizeBytes),
-            )
-            ZyroDivider()
-            ZyroListRow(
-                title = "Play Now",
-                leadingIcon = ZyroIcons.Play,
-                onClick = onPlay,
-            )
-            ZyroListRow(
-                title = if (video.isFavorite) "Remove from Favorites" else "Add to Favorites",
-                leadingIcon = if (video.isFavorite) ZyroIcons.HeartFilled else ZyroIcons.Heart,
-                onClick = onToggleFavorite,
-            )
-            ZyroListRow(
-                title = "Add to Playlist",
-                leadingIcon = ZyroIcons.Playlist,
-                onClick = onAddToPlaylist,
-            )
-            ZyroListRow(
-                title = "Hide from Library",
-                subtitle = "Hides from ordinary views (not encrypted)",
-                leadingIcon = ZyroIcons.EyeOff,
-                onClick = onHide,
-            )
-        }
+    ZyroModalBottomSheet(onDismissRequest = onDismiss) {
+        ZyroSheetHeader(
+            title = video.displayName,
+            subtitle = "${video.folderName} • ${video.sourceType.name}",
+        )
+        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+        ZyroListRow(
+            title = "Duration",
+            subtitle = TimeFormatter.formatDuration(video.durationMs),
+        )
+        ZyroListRow(
+            title = "Resolution & Format",
+            subtitle = "$resolution • ${video.mimeType ?: "video"}",
+        )
+        ZyroListRow(
+            title = "Size",
+            subtitle = FileSizeFormatter.formatBytes(video.sizeBytes),
+        )
+        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+        ZyroListRow(
+            title = "Play Now",
+            leadingIcon = ZyroIcons.Play,
+            onClick = onPlay,
+        )
+        ZyroListRow(
+            title = if (video.isFavorite) "Remove from Favorites" else "Add to Favorites",
+            leadingIcon = if (video.isFavorite) ZyroIcons.HeartFilled else ZyroIcons.Heart,
+            onClick = onToggleFavorite,
+        )
+        ZyroListRow(
+            title = "Add to Playlist",
+            leadingIcon = ZyroIcons.Playlist,
+            onClick = onAddToPlaylist,
+        )
+        ZyroListRow(
+            title = "Hide from Library",
+            subtitle = "Hides from ordinary views (not encrypted)",
+            leadingIcon = ZyroIcons.EyeOff,
+            onClick = onHide,
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeAddToPlaylistSheet(
     playlists: List<PlaylistSummary>,
@@ -259,53 +216,45 @@ fun HomeAddToPlaylistSheet(
 ) {
     var newName by remember { mutableStateOf("") }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = ZyroTheme.colors.surface,
-        contentColor = ZyroTheme.colors.textPrimary,
-    ) {
+    ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = ZyroTheme.spacing.xl),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
         ) {
-            Text(
-                text = "Add $targetCount video(s) to playlist",
-                style = ZyroTheme.typography.title,
-                color = ZyroTheme.colors.textPrimary,
-                modifier = Modifier.padding(horizontal = ZyroTheme.spacing.lg),
+            ZyroSheetHeader(
+                title = "Add to Playlist",
+                subtitle = "$targetCount video(s) selected",
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = ZyroTheme.spacing.lg),
+                    .padding(horizontal = ZyroTheme.spacing.xl),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
             ) {
-                OutlinedTextField(
+                ZyroTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    placeholder = { Text("New playlist name") },
-                    singleLine = true,
+                    placeholder = "New playlist name",
                     modifier = Modifier.weight(1f),
+                    onImeAction = {
+                        if (newName.isNotBlank()) {
+                            onCreatePlaylist(newName.trim())
+                        }
+                    },
                 )
-                Button(
+                ZyroPrimaryButton(
                     onClick = {
                         if (newName.isNotBlank()) {
                             onCreatePlaylist(newName.trim())
                         }
                     },
                     enabled = newName.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ZyroTheme.colors.accent,
-                        contentColor = ZyroTheme.colors.onAccent,
-                    ),
                 ) {
-                    Text("Create")
+                    Text("Create", style = ZyroTheme.typography.label)
                 }
             }
-            ZyroDivider()
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             playlists.forEach { playlist ->
                 ZyroListRow(
                     title = playlist.name,

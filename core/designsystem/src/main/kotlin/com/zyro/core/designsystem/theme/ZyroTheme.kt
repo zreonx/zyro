@@ -37,6 +37,16 @@ object ZyroTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalZyroShapes.current
+
+    val motion: ZyroMotion
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalZyroMotion.current
+
+    val dimens: ZyroDimens
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalZyroDimens.current
 }
 
 @Composable
@@ -67,6 +77,8 @@ fun ZyroTheme(
     val typography = ZyroDefaultTypography
     val spacing = ZyroSpacing()
     val shapes = ZyroShapes()
+    val motion = ZyroMotion()
+    val dimens = ZyroDimens()
 
     val materialColorScheme = if (resolvedColors.isDark) {
         darkColorScheme(
@@ -124,6 +136,8 @@ fun ZyroTheme(
         LocalZyroTypography provides typography,
         LocalZyroSpacing provides spacing,
         LocalZyroShapes provides shapes,
+        LocalZyroMotion provides motion,
+        LocalZyroDimens provides dimens,
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,

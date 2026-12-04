@@ -31,3 +31,11 @@
 - **Measured Debug AndroidTest APK (`app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`):** `1,037,863 bytes` (**0.99 MB**)
 - **Native `.so` audit:** Contains only AndroidX `libandroidx.graphics.path.so` (`7–11 KB/ABI`) and `libdatastore_shared_counter.so` (`4–7 KB/ABI`) across `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`; zero FFmpeg native libraries.
 - **Merged release manifest privacy audit:** Declares `READ_MEDIA_VIDEO`, `READ_EXTERNAL_STORAGE` (`maxSdkVersion="32"`), `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`, `POST_NOTIFICATIONS`, `ACCESS_NETWORK_STATE` (transitive from Media3), and `com.zyro.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; **zero `INTERNET`** and **zero `MANAGE_EXTERNAL_STORAGE`**.
+
+## v1.1.0 Release Measurement (Design System & Cinema Player Polish)
+
+- **Build variant:** `release` (`isMinifyEnabled = true`, `isShrinkResources = true`, `versionCode = 3`, `versionName = "1.1.0"`)
+- **Measured Release APK (`app/build/outputs/apk/release/app-release-unsigned.apk`):** `2,600,302 bytes` (**2.48 MB**, `+0.03 MB` vs v1.0.0, `+1.32 MB` vs Phase 0 — well under `< 20 MB` target)
+- **Measured Debug APK (`app/build/outputs/apk/debug/app-debug.apk`):** `16,020,208 bytes` (**15.28 MB**)
+- **Measured Debug AndroidTest APK (`app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`):** `1,037,863 bytes` (**0.99 MB**)
+- **Notes:** Redesigns the adaptive & Android 13+ monochrome Z-Play launcher icon, adds `ZyroBrandMark`, `ZyroMotion`, `ZyroDimens`, `ZyroModalBottomSheet`, `ZyroControls`, `CinemaTimelineScrubber`, frosted HUD meters, and full-app minimalist screen polish with **zero new external dependencies**.

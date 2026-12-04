@@ -5,7 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * Semantic color tokens for ZYRO's light and dark themes.
+ * Semantic color tokens for ZYRO's Gallery Alabaster (light) and Cinema Obsidian (dark) themes.
  */
 @Immutable
 data class ZyroColors(
@@ -30,40 +30,40 @@ data class ZyroColors(
 )
 
 val ZyroLightColors = ZyroColors(
-    background = Color(0xFFFAFAFA),
+    background = Color(0xFFF7F8FA),
     surface = Color(0xFFFFFFFF),
-    surfaceSubtle = Color(0xFFF3F5F8),
+    surfaceSubtle = Color(0xFFEFF1F5),
     surfaceElevated = Color(0xFFFFFFFF),
-    textPrimary = Color(0xFF0F172A),
-    textSecondary = Color(0xFF526074),
-    textTertiary = Color(0xFF7B889B),
-    border = Color(0xFFE4E8EF),
-    borderSubtle = Color(0xFFEEF1F6),
-    accent = Color(0xFF2558E8),
+    textPrimary = Color(0xFF0E1117),
+    textSecondary = Color(0xFF5B6270),
+    textTertiary = Color(0xFF8A92A0),
+    border = Color(0xFFE3E6EC),
+    borderSubtle = Color(0xFFECEEF3),
+    accent = Color(0xFF4A5AF8),
     onAccent = Color(0xFFFFFFFF),
-    accentContainer = Color(0xFFEBF0FF),
-    onAccentContainer = Color(0xFF14338A),
-    success = Color(0xFF15803D),
-    warning = Color(0xFFB45309),
-    error = Color(0xFFC81E1E),
-    info = Color(0xFF1D4ED8),
+    accentContainer = Color(0xFFECEEFF),
+    onAccentContainer = Color(0xFF2632A8),
+    success = Color(0xFF16A34A),
+    warning = Color(0xFFD97706),
+    error = Color(0xFFDC2626),
+    info = Color(0xFF2563EB),
     isDark = false,
 )
 
 val ZyroDarkColors = ZyroColors(
-    background = Color(0xFF0B0F17),
-    surface = Color(0xFF121824),
-    surfaceSubtle = Color(0xFF192130),
-    surfaceElevated = Color(0xFF1E283A),
-    textPrimary = Color(0xFFF4F7FB),
-    textSecondary = Color(0xFF97A4B8),
-    textTertiary = Color(0xFF6B788D),
-    border = Color(0xFF243044),
-    borderSubtle = Color(0xFF1B2435),
-    accent = Color(0xFF6B93FF),
-    onAccent = Color(0xFF081226),
-    accentContainer = Color(0xFF1B2A4A),
-    onAccentContainer = Color(0xFFD6E2FF),
+    background = Color(0xFF090A0E),
+    surface = Color(0xFF111319),
+    surfaceSubtle = Color(0xFF171A22),
+    surfaceElevated = Color(0xFF1D212B),
+    textPrimary = Color(0xFFF5F7FA),
+    textSecondary = Color(0xFF949BA8),
+    textTertiary = Color(0xFF636A78),
+    border = Color(0xFF252A36),
+    borderSubtle = Color(0xFF1B1F29),
+    accent = Color(0xFF7C8CFF),
+    onAccent = Color(0xFF090B14),
+    accentContainer = Color(0xFF1E2340),
+    onAccentContainer = Color(0xFFDCE1FF),
     success = Color(0xFF4ADE80),
     warning = Color(0xFFFBBF24),
     error = Color(0xFFF87171),

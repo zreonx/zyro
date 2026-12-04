@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Zyro" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.Zyro" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#090A0E</item>
+    </style>
 </resources>

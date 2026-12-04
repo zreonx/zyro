@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Tag name to build and publish'
         required: false
-        default: 'v1.0.0'
+        default: 'v1.1.0'
         type: string
 
 permissions:
@@ -59,7 +59,8 @@ jobs:
           Offline-first Android video player built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, Hilt, and Media3 ExoPlayer.
 
           ## Highlights
-          - **Playback Engine (`:playback:*`):** Media3 ExoPlayer + \`MediaSessionService\` with background audio/video continuation, audio focus/noisy handling, \`WAKE_MODE_LOCAL\`, speed control (\`0.25x–4.0x\`), sleep timer, A-B repeat, aspect ratio modes, and Picture-in-Picture (PiP).
+          - **Brand, Icon & Design System (\`:core:designsystem\`, \`:app\`):** Minimalist Z-Play prism adaptive & Android 13+ monochrome launcher icon, Gallery Alabaster (light) & Cinema Obsidian (dark) palettes, centralized \`ZyroMotion\` & \`ZyroDimens\` tokens, and unified minimalist library/folders/playlists/settings UI.
+          - **Playback Engine & Cinema Player (\`:playback:*\`, \`:feature:player\`):** Media3 ExoPlayer + \`MediaSessionService\` with background audio/video continuation, custom cinema timeline scrubber with buffered & A-B markers, vignette overlays, frosted HUD meters, speed control (\`0.25x–4.0x\`), sleep timer, A-B repeat, aspect ratio modes, and Picture-in-Picture (PiP).
           - **Local Media Library & Folders (`:core:media`, `:core:database`, `:feature:home`, `:feature:folders`):** Scoped MediaStore scanning + Storage Access Framework (SAF) folder linking, bounded memory/disk thumbnail cache, search, filters, sorting, Continue Watching, and playback history.
           - **Playlists (`:feature:playlists`):** Persistent Room-backed playlists with item reordering and queue playback.
           - **Custom Player & Subtitles (`:feature:player`):** Edge-safe gesture controls (seek, brightness, volume, speed boost, pinch zoom, screen lock), audio/subtitle track selection, external \`.srt\`/\`.vtt\`/\`.ass\`/\`.ttml\` subtitles, sync offset, and font sizing.

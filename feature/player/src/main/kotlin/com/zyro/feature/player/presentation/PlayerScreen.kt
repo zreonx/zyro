@@ -2,25 +2,24 @@ package com.zyro.feature.player.presentation
 
 import android.view.SurfaceView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.zyro.core.common.playback.TimeFormatter
 import com.zyro.core.designsystem.component.ZyroEmptyState
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
+import com.zyro.core.designsystem.theme.rememberReducedMotion
 import com.zyro.feature.player.presentation.components.AudioTrackSheet
 import com.zyro.feature.player.presentation.components.MorePlaybackOptionsSheet
 import com.zyro.feature.player.presentation.components.PlaybackQueueSheet
@@ -28,15 +27,13 @@ import com.zyro.feature.player.presentation.components.PlaybackSpeedSheet
 import com.zyro.feature.player.presentation.components.PlayerControlsOverlay
 import com.zyro.feature.player.presentation.components.PlayerErrorOverlay
 import com.zyro.feature.player.presentation.components.PlayerGestureLayer
+import com.zyro.feature.player.presentation.components.PlayerHudBanner
 import com.zyro.feature.player.presentation.components.SubtitleOverlay
 import com.zyro.feature.player.presentation.components.SubtitleSheet
 import com.zyro.feature.player.presentation.components.VideoSurfaceCanvas
 import com.zyro.playback.api.PlaybackState
-import kotlin.math.roundToInt
 
-private const val HUD_ALPHA = 0.75f
-private const val PERCENT_MULTIPLIER = 100
-private const val MILLIS_PER_SECOND = 1_000L
+private const val HUD_TOP_PADDING_DP = 76
 
 @Composable
 fun PlayerScreen(
@@ -139,10 +136,13 @@ private fun BoxScope.PlayerOverlays(
         }
     }
 
+    val reducedMotion = rememberReducedMotion()
+    val overlayFadeDuration = if (reducedMotion) 0 else ZyroTheme.motion.fastMs
+
     AnimatedVisibility(
         visible = shouldShowControls(uiState, isInPipMode),
-        enter = fadeIn(),
-        exit = fadeOut(),
+        enter = fadeIn(animationSpec = tween(durationMillis = overlayFadeDuration)),
+        exit = fadeOut(animationSpec = tween(durationMillis = overlayFadeDuration)),
     ) {
         PlayerControlsOverlay(
             uiState = uiState,
@@ -158,7 +158,7 @@ private fun BoxScope.PlayerOverlays(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = 72.dp),
+                    .padding(top = HUD_TOP_PADDING_DP.dp),
             )
         }
     }
@@ -187,46 +187,6 @@ private fun shouldShowControls(uiState: PlayerUiState, isInPipMode: Boolean): Bo
         uiState.areControlsVisible &&
         playback.error == null &&
         playback.currentItem != null
-}
-
-@Composable
-private fun PlayerHudBanner(
-    feedback: PlayerHudFeedback,
-    modifier: Modifier = Modifier,
-) {
-    val label = when (feedback) {
-        is PlayerHudFeedback.SeekPreview -> {
-            val sign = if (feedback.deltaMs >= 0) "+" else "-"
-            val absSec = kotlin.math.abs(feedback.deltaMs / MILLIS_PER_SECOND)
-            "${TimeFormatter.formatDuration(feedback.positionMs)} ($sign${absSec}s)"
-        }
-        is PlayerHudFeedback.Brightness ->
-            "Brightness ${(feedback.fraction * PERCENT_MULTIPLIER).roundToInt()}%"
-        is PlayerHudFeedback.Volume ->
-            "Volume ${(feedback.fraction * PERCENT_MULTIPLIER).roundToInt()}%"
-        is PlayerHudFeedback.SpeedBoost -> "${feedback.speed}x Speed"
-        is PlayerHudFeedback.Message -> feedback.text
-    }
-
-    Box(
-        modifier = modifier
-            .background(
-                color = Color.Black.copy(alpha = HUD_ALPHA),
-                shape = ZyroTheme.shapes.full,
-            )
-            .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = 0.25f),
-                shape = ZyroTheme.shapes.full,
-            )
-            .padding(horizontal = ZyroTheme.spacing.lg, vertical = ZyroTheme.spacing.sm),
-    ) {
-        Text(
-            text = label,
-            style = ZyroTheme.typography.label,
-            color = Color.White,
-        )
-    }
 }
 
 @Composable

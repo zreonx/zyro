@@ -702,6 +702,150 @@ object ZyroIcons {
         }
     }
 
+    val HomeFilled: ImageVector by lazy {
+        filledIcon("ZyroHomeFilled") {
+            moveTo(12f, 3.2f)
+            lineTo(3.5f, 10.2f)
+            lineTo(4.8f, 11.7f)
+            horizontalLineTo(5.5f)
+            verticalLineTo(20f)
+            curveTo(5.5f, 20.55f, 5.95f, 21f, 6.5f, 21f)
+            horizontalLineTo(10f)
+            verticalLineTo(14.5f)
+            horizontalLineTo(14f)
+            verticalLineTo(21f)
+            horizontalLineTo(17.5f)
+            curveTo(18.05f, 21f, 18.5f, 20.55f, 18.5f, 20f)
+            verticalLineTo(11.7f)
+            horizontalLineTo(19.2f)
+            lineTo(20.5f, 10.2f)
+            close()
+        }
+    }
+
+    val FolderFilled: ImageVector by lazy {
+        filledIcon("ZyroFolderFilled") {
+            moveTo(3f, 6.5f)
+            curveTo(3f, 5.4f, 3.9f, 4.5f, 5f, 4.5f)
+            horizontalLineTo(9.5f)
+            lineTo(11.5f, 7f)
+            horizontalLineTo(19f)
+            curveTo(20.1f, 7f, 21f, 7.9f, 21f, 9f)
+            verticalLineTo(17.5f)
+            curveTo(21f, 18.6f, 20.1f, 19.5f, 19f, 19.5f)
+            horizontalLineTo(5f)
+            curveTo(3.9f, 19.5f, 3f, 18.6f, 3f, 17.5f)
+            close()
+        }
+    }
+
+    val PlaylistFilled: ImageVector by lazy {
+        strokedAndFilledPlaylist()
+    }
+
+    val SettingsFilled: ImageVector by lazy {
+        filledIcon("ZyroSettingsFilled") {
+            moveTo(12f, 8.5f)
+            arcTo(3.5f, 3.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 12.01f, 8.5f)
+            close()
+            moveTo(10.7f, 3f)
+            horizontalLineTo(13.3f)
+            lineTo(14f, 5.4f)
+            lineTo(16.2f, 6.3f)
+            lineTo(18.3f, 5f)
+            lineTo(20f, 6.7f)
+            lineTo(18.7f, 8.8f)
+            lineTo(19.6f, 11f)
+            lineTo(21.5f, 11.7f)
+            verticalLineTo(14.3f)
+            lineTo(19.1f, 15f)
+            lineTo(18.2f, 17.2f)
+            lineTo(19.5f, 19.3f)
+            lineTo(17.8f, 21f)
+            lineTo(15.7f, 19.7f)
+            lineTo(13.5f, 20.6f)
+            lineTo(12.8f, 22f)
+            horizontalLineTo(10.2f)
+            lineTo(9.5f, 19.6f)
+            lineTo(7.3f, 18.7f)
+            lineTo(5.2f, 20f)
+            lineTo(3.5f, 18.3f)
+            lineTo(4.8f, 16.2f)
+            lineTo(3.9f, 14f)
+            lineTo(2.5f, 13.3f)
+            verticalLineTo(10.7f)
+            lineTo(4.9f, 10f)
+            lineTo(5.8f, 7.8f)
+            lineTo(4.5f, 5.7f)
+            lineTo(6.2f, 4f)
+            lineTo(8.3f, 5.3f)
+            lineTo(10.5f, 4.4f)
+            close()
+        }
+    }
+
+    val ArrowUp: ImageVector by lazy {
+        strokedIcon("ZyroArrowUp") {
+            moveTo(12f, 19f)
+            verticalLineTo(5f)
+            moveTo(6.5f, 10.5f)
+            lineTo(12f, 5f)
+            lineTo(17.5f, 10.5f)
+        }
+    }
+
+    val ArrowDown: ImageVector by lazy {
+        strokedIcon("ZyroArrowDown") {
+            moveTo(12f, 5f)
+            verticalLineTo(19f)
+            moveTo(6.5f, 13.5f)
+            lineTo(12f, 19f)
+            lineTo(17.5f, 13.5f)
+        }
+    }
+
+    val Edit: ImageVector by lazy {
+        strokedIcon("ZyroEdit") {
+            moveTo(4f, 20f)
+            horizontalLineTo(8.2f)
+            lineTo(18.6f, 9.6f)
+            curveTo(19.4f, 8.8f, 19.4f, 7.6f, 18.6f, 6.8f)
+            lineTo(17.2f, 5.4f)
+            curveTo(16.4f, 4.6f, 15.2f, 4.6f, 14.4f, 5.4f)
+            lineTo(4f, 15.8f)
+            close()
+        }
+    }
+
+    private fun strokedAndFilledPlaylist(): ImageVector = ImageVector.Builder(
+        name = "ZyroPlaylistFilled",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.9f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(4f, 6f)
+            horizontalLineTo(16f)
+            moveTo(4f, 11f)
+            horizontalLineTo(16f)
+            moveTo(4f, 16f)
+            horizontalLineTo(11f)
+        }
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(15f, 14.5f)
+            lineTo(20.5f, 18f)
+            lineTo(15f, 21.5f)
+            close()
+        }
+    }.build()
+
     private fun strokedIcon(
         name: String,
         block: PathBuilder.() -> Unit,
@@ -715,7 +859,7 @@ object ZyroIcons {
         path(
             fill = null,
             stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.75f,
+            strokeLineWidth = 1.65f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
             pathBuilder = block,

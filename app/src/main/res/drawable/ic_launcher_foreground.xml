@@ -4,7 +4,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Precision geometric Z monogram -->
     <path
-        android:fillColor="#2558E8"
-        android:pathData="M41,34 L74,54 L41,74 Z" />
+        android:fillColor="#F8FAFF"
+        android:pathData="M31.5,34 H61.5 C62.6,34 63.5,34.9 63.5,36 V39.8 L39.8,67.5 H61.5 C62.6,67.5 63.5,68.4 63.5,69.5 V72 C63.5,73.1 62.6,74 61.5,74 H31.5 C30.4,74 29.5,73.1 29.5,72 V68.2 L53.2,40.5 H31.5 C30.4,40.5 29.5,39.6 29.5,38.5 V36 C29.5,34.9 30.4,34 31.5,34 Z" />
+    <!-- Signature electric-indigo kinetic play prism -->
+    <path
+        android:fillColor="#6E7BFF"
+        android:pathData="M61.5,45.8 C61.5,44.7 62.7,44.0 63.7,44.5 L77.6,52.4 C78.7,53.0 78.7,55.0 77.6,55.6 L63.7,63.5 C62.7,64.0 61.5,63.3 61.5,62.2 Z" />
 </vector>

@@ -7,12 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,11 +16,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.component.ZyroCard
+import com.zyro.core.designsystem.component.ZyroIconBadge
+import com.zyro.core.designsystem.component.ZyroPrimaryButton
+import com.zyro.core.designsystem.component.ZyroSecondaryButton
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.playback.api.PlaybackError
 
-private const val ERROR_SCRIM_ALPHA = 0.78f
+private const val ERROR_SCRIM_ALPHA = 0.80f
+private const val ERROR_CARD_MAX_WIDTH_DP = 400
+private const val ERROR_BADGE_SIZE_DP = 52
+private const val ERROR_ICON_SIZE_DP = 24
+private const val ERROR_BG_ALPHA = 0.12f
 
 @Composable
 fun PlayerErrorOverlay(
@@ -42,18 +44,20 @@ fun PlayerErrorOverlay(
         contentAlignment = Alignment.Center,
     ) {
         ZyroCard(
-            modifier = Modifier.widthIn(max = 420.dp),
-            containerColor = ZyroTheme.colors.surface,
+            modifier = Modifier.widthIn(max = ERROR_CARD_MAX_WIDTH_DP.dp),
+            containerColor = ZyroTheme.colors.surfaceElevated,
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
             ) {
-                Icon(
-                    imageVector = ZyroIcons.AlertCircle,
-                    contentDescription = null,
-                    tint = ZyroTheme.colors.error,
-                    modifier = Modifier.size(32.dp),
+                ZyroIconBadge(
+                    icon = ZyroIcons.AlertCircle,
+                    size = ERROR_BADGE_SIZE_DP.dp,
+                    iconSize = ERROR_ICON_SIZE_DP.dp,
+                    containerColor = ZyroTheme.colors.error.copy(alpha = ERROR_BG_ALPHA),
+                    iconTint = ZyroTheme.colors.error,
+                    borderColor = ZyroTheme.colors.error.copy(alpha = ERROR_BG_ALPHA),
                 )
                 Text(
                     text = "Playback Error",
@@ -77,24 +81,13 @@ fun PlayerErrorOverlay(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
                 ) {
-                    OutlinedButton(
-                        onClick = onBack,
-                        shape = ZyroTheme.shapes.md,
-                    ) {
+                    ZyroSecondaryButton(onClick = onBack) {
                         Text(
                             text = "Back",
                             style = ZyroTheme.typography.label,
-                            color = ZyroTheme.colors.textPrimary,
                         )
                     }
-                    Button(
-                        onClick = onRetry,
-                        shape = ZyroTheme.shapes.md,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ZyroTheme.colors.accent,
-                            contentColor = ZyroTheme.colors.onAccent,
-                        ),
-                    ) {
+                    ZyroPrimaryButton(onClick = onRetry) {
                         Text(
                             text = "Retry",
                             style = ZyroTheme.typography.label,

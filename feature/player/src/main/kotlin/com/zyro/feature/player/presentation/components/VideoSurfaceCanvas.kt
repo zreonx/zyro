@@ -23,8 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.zyro.core.designsystem.component.ZyroBadge
+import com.zyro.core.designsystem.component.ZyroIconBadge
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.core.model.VideoAspectRatioMode
@@ -33,6 +37,8 @@ import kotlin.math.max
 
 private const val RATIO_16_9_VALUE = 16f / 9f
 private const val RATIO_4_3_VALUE = 4f / 3f
+private const val AUDIO_BADGE_SIZE_DP = 84
+private const val AUDIO_ICON_SIZE_DP = 36
 
 /**
  * Cinema canvas hosting a native [SurfaceView] with configurable aspect ratio, zoom, and audio-only UI.
@@ -115,21 +121,22 @@ private fun AudioOnlyBackdrop(title: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
         ) {
-            Icon(
-                imageVector = ZyroIcons.Headphones,
-                contentDescription = null,
-                tint = ZyroTheme.colors.accent,
-                modifier = Modifier.size(48.dp),
+            ZyroIconBadge(
+                icon = ZyroIcons.Headphones,
+                size = AUDIO_BADGE_SIZE_DP.dp,
+                iconSize = AUDIO_ICON_SIZE_DP.dp,
+                containerColor = ZyroTheme.colors.accentContainer,
+                iconTint = ZyroTheme.colors.accent,
+                borderColor = ZyroTheme.colors.border,
             )
-            Text(
-                text = "Audio-Only Mode",
-                style = ZyroTheme.typography.title,
-                color = ZyroTheme.colors.textPrimary,
-            )
+            ZyroBadge(text = "Audio-Only Mode")
             Text(
                 text = title,
-                style = ZyroTheme.typography.body,
-                color = ZyroTheme.colors.textSecondary,
+                style = ZyroTheme.typography.title,
+                color = ZyroTheme.colors.textPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

@@ -15,11 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.theme.ZyroTheme
 
+private const val MIN_ROW_HEIGHT_DP = 56
+
 /**
- * Standard list row with minimum 56dp touch height, optional leading icon, and trailing slot.
+ * Standard list row with minimum 56dp touch height, flexible leading slot, and trailing slot.
  */
 @Composable
 fun ZyroListRow(
@@ -27,12 +30,13 @@ fun ZyroListRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     leadingIcon: ImageVector? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val rowModifier = modifier
         .fillMaxWidth()
-        .defaultMinSize(minHeight = 56.dp)
+        .defaultMinSize(minHeight = MIN_ROW_HEIGHT_DP.dp)
         .let { base ->
             if (onClick != null) base.clickable(onClick = onClick) else base
         }
@@ -46,12 +50,16 @@ fun ZyroListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
-        if (leadingIcon != null) {
+        if (leadingContent != null) {
+            Box {
+                leadingContent()
+            }
+        } else if (leadingIcon != null) {
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
                 tint = ZyroTheme.colors.textSecondary,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(ZyroTheme.dimens.iconMd),
             )
         }
         Column(
@@ -62,12 +70,16 @@ fun ZyroListRow(
                 text = title,
                 style = ZyroTheme.typography.bodyLarge,
                 color = ZyroTheme.colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     style = ZyroTheme.typography.caption,
                     color = ZyroTheme.colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

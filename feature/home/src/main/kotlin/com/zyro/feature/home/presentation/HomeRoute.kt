@@ -16,8 +16,6 @@ import com.zyro.core.common.media.MediaPermissions
 fun HomeRoute(
     onOpenPlayer: () -> Unit,
     onOpenFolders: () -> Unit,
-    onOpenPlaylists: () -> Unit,
-    onOpenSettings: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,7 +67,5 @@ fun HomeRoute(
             onOpenPlayer()
         },
         onOpenFolders = onOpenFolders,
-        onOpenPlaylists = onOpenPlaylists,
-        onOpenSettings = onOpenSettings,
     )
 }

@@ -1,11 +1,13 @@
 package com.zyro.feature.playlists.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,11 +17,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,19 +28,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyro.core.common.media.VideoThumbnailLoader
 import com.zyro.core.designsystem.component.ZyroCard
 import com.zyro.core.designsystem.component.ZyroDivider
 import com.zyro.core.designsystem.component.ZyroEmptyState
+import com.zyro.core.designsystem.component.ZyroIconBadge
 import com.zyro.core.designsystem.component.ZyroListRow
+import com.zyro.core.designsystem.component.ZyroPrimaryButton
+import com.zyro.core.designsystem.component.ZyroTextField
 import com.zyro.core.designsystem.component.ZyroTopBar
 import com.zyro.core.designsystem.component.ZyroVideoThumbnail
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.domain.media.PlaylistDetail
 import com.zyro.domain.media.PlaylistSummary
+
+private const val PLAYLIST_BADGE_SIZE_DP = 42
+private const val ACTION_ICON_SIZE_DP = 18
+private const val PLAY_BUTTON_ICON_DP = 16
+private const val DETAIL_THUMBNAIL_WIDTH_DP = 104
+private const val DETAIL_DIVIDER_START_DP = 124
 
 @Composable
 fun PlaylistsScreen(
@@ -63,7 +72,7 @@ fun PlaylistsScreen(
             subtitle = if (activePlaylist != null) {
                 "${activePlaylist.items.size} videos"
             } else {
-                "Offline video collections"
+                "Offline collections"
             },
             leadingContent = if (activePlaylist != null) {
                 {
@@ -72,7 +81,7 @@ fun PlaylistsScreen(
                             imageVector = ZyroIcons.ArrowBack,
                             contentDescription = "Back to playlists",
                             tint = ZyroTheme.colors.textPrimary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(ZyroTheme.dimens.iconMd),
                         )
                     }
                 }
@@ -81,13 +90,19 @@ fun PlaylistsScreen(
             },
             actions = {
                 if (activePlaylist != null && activePlaylist.items.isNotEmpty()) {
-                    Button(
+                    ZyroPrimaryButton(
                         onClick = { onPlayPlaylistAndOpen(0) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ZyroTheme.colors.accent,
-                            contentColor = ZyroTheme.colors.onAccent,
+                        contentPadding = PaddingValues(
+                            horizontal = ZyroTheme.spacing.lg,
+                            vertical = ZyroTheme.spacing.xs,
                         ),
                     ) {
+                        Icon(
+                            imageVector = ZyroIcons.Play,
+                            contentDescription = null,
+                            modifier = Modifier.size(PLAY_BUTTON_ICON_DP.dp),
+                        )
+                        Spacer(modifier = Modifier.width(ZyroTheme.spacing.xs))
                         Text("Play All", style = ZyroTheme.typography.label)
                     }
                 } else if (activePlaylist == null) {
@@ -96,7 +111,7 @@ fun PlaylistsScreen(
                             imageVector = ZyroIcons.Plus,
                             contentDescription = "Create playlist",
                             tint = ZyroTheme.colors.textPrimary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(ZyroTheme.dimens.iconMd),
                         )
                     }
                 }
@@ -151,11 +166,11 @@ private fun PlaylistListContent(
 ) {
     LazyColumn(
         modifier = Modifier
-            .widthIn(max = 640.dp)
+            .widthIn(max = ZyroTheme.dimens.maxContentWidth)
             .fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = ZyroTheme.spacing.lg,
-            vertical = ZyroTheme.spacing.lg,
+            vertical = ZyroTheme.spacing.md,
         ),
         verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
@@ -176,15 +191,27 @@ private fun PlaylistListContent(
                         ZyroListRow(
                             title = playlist.name,
                             subtitle = "${playlist.itemCount} videos",
-                            leadingIcon = ZyroIcons.Playlist,
+                            leadingContent = {
+                                ZyroIconBadge(
+                                    icon = ZyroIcons.Playlist,
+                                    size = PLAYLIST_BADGE_SIZE_DP.dp,
+                                    containerColor = ZyroTheme.colors.accentContainer,
+                                    iconTint = ZyroTheme.colors.accent,
+                                )
+                            },
                             trailing = {
-                                Row {
-                                    TextButton(
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
                                         onClick = {
                                             onEvent(PlaylistsUiEvent.OnShowRenameDialog(playlist))
                                         },
                                     ) {
-                                        Text("Rename")
+                                        Icon(
+                                            imageVector = ZyroIcons.Edit,
+                                            contentDescription = "Rename playlist",
+                                            tint = ZyroTheme.colors.textSecondary,
+                                            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+                                        )
                                     }
                                     IconButton(
                                         onClick = {
@@ -195,15 +222,21 @@ private fun PlaylistListContent(
                                             imageVector = ZyroIcons.Trash,
                                             contentDescription = "Delete playlist",
                                             tint = ZyroTheme.colors.textSecondary,
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
                                         )
                                     }
+                                    Icon(
+                                        imageVector = ZyroIcons.ChevronRight,
+                                        contentDescription = null,
+                                        tint = ZyroTheme.colors.textTertiary,
+                                        modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+                                    )
                                 }
                             },
                             onClick = { onEvent(PlaylistsUiEvent.OnOpenPlaylist(playlist.id)) },
                         )
                         if (index < playlists.lastIndex) {
-                            ZyroDivider()
+                            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
                         }
                     }
                 }
@@ -221,13 +254,12 @@ private fun PlaylistDetailContent(
 ) {
     LazyColumn(
         modifier = Modifier
-            .widthIn(max = 640.dp)
+            .widthIn(max = ZyroTheme.dimens.maxContentWidth)
             .fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = ZyroTheme.spacing.lg,
-            vertical = ZyroTheme.spacing.lg,
+            vertical = ZyroTheme.spacing.md,
         ),
-        verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
         if (detail.items.isEmpty()) {
             item(key = "empty_detail") {
@@ -242,9 +274,16 @@ private fun PlaylistDetailContent(
                 items = detail.items,
                 key = { _, item -> item.id },
             ) { index, video ->
-                ZyroCard(onClick = { onPlayAt(index) }) {
+                Column {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ZyroTheme.shapes.lg)
+                            .clickable { onPlayAt(index) }
+                            .padding(
+                                horizontal = ZyroTheme.spacing.sm,
+                                vertical = ZyroTheme.spacing.md,
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
                     ) {
@@ -254,7 +293,7 @@ private fun PlaylistDetailContent(
                             durationMs = video.durationMs,
                             progressFraction = video.progressFraction,
                             thumbnailLoader = thumbnailLoader,
-                            modifier = Modifier.width(96.dp),
+                            modifier = Modifier.width(DETAIL_THUMBNAIL_WIDTH_DP.dp),
                         )
                         Column(
                             modifier = Modifier.weight(1f),
@@ -274,23 +313,33 @@ private fun PlaylistDetailContent(
                                 maxLines = 1,
                             )
                         }
-                        Row {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             if (index > 0) {
-                                TextButton(
+                                IconButton(
                                     onClick = {
                                         onEvent(PlaylistsUiEvent.OnMoveItem(index, index - 1))
                                     },
                                 ) {
-                                    Text("Up")
+                                    Icon(
+                                        imageVector = ZyroIcons.ArrowUp,
+                                        contentDescription = "Move up",
+                                        tint = ZyroTheme.colors.textSecondary,
+                                        modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+                                    )
                                 }
                             }
                             if (index < detail.items.lastIndex) {
-                                TextButton(
+                                IconButton(
                                     onClick = {
                                         onEvent(PlaylistsUiEvent.OnMoveItem(index, index + 1))
                                     },
                                 ) {
-                                    Text("Down")
+                                    Icon(
+                                        imageVector = ZyroIcons.ArrowDown,
+                                        contentDescription = "Move down",
+                                        tint = ZyroTheme.colors.textSecondary,
+                                        modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+                                    )
                                 }
                             }
                             IconButton(
@@ -300,10 +349,16 @@ private fun PlaylistDetailContent(
                                     imageVector = ZyroIcons.Close,
                                     contentDescription = "Remove from playlist",
                                     tint = ZyroTheme.colors.textSecondary,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
                                 )
                             }
                         }
+                    }
+                    if (index < detail.items.lastIndex) {
+                        ZyroDivider(
+                            color = ZyroTheme.colors.borderSubtle,
+                            modifier = Modifier.padding(start = DETAIL_DIVIDER_START_DP.dp),
+                        )
                     }
                 }
             }
@@ -323,18 +378,29 @@ private fun PlaylistNameDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = ZyroTheme.colors.surface,
-        title = { Text(text = title, style = ZyroTheme.typography.title) },
+        containerColor = ZyroTheme.colors.surfaceElevated,
+        shape = ZyroTheme.shapes.xl,
+        title = {
+            Text(
+                text = title,
+                style = ZyroTheme.typography.title,
+                color = ZyroTheme.colors.textPrimary,
+            )
+        },
         text = {
-            OutlinedTextField(
+            ZyroTextField(
                 value = text,
                 onValueChange = { text = it },
-                placeholder = { Text("Playlist name") },
-                singleLine = true,
+                placeholder = "Playlist name",
+                onImeAction = {
+                    if (text.isNotBlank()) {
+                        onConfirm(text.trim())
+                    }
+                },
             )
         },
         confirmButton = {
-            TextButton(
+            ZyroPrimaryButton(
                 onClick = {
                     if (text.isNotBlank()) {
                         onConfirm(text.trim())
@@ -342,12 +408,16 @@ private fun PlaylistNameDialog(
                 },
                 enabled = text.isNotBlank(),
             ) {
-                Text(confirmLabel)
+                Text(confirmLabel, style = ZyroTheme.typography.label)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(
+                    text = "Cancel",
+                    style = ZyroTheme.typography.label,
+                    color = ZyroTheme.colors.textSecondary,
+                )
             }
         },
     )

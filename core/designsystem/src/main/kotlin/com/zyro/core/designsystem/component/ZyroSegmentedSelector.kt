@@ -1,5 +1,7 @@
 package com.zyro.core.designsystem.component
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,15 +14,21 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.theme.ZyroTheme
+import com.zyro.core.designsystem.theme.rememberReducedMotion
+
+private const val SEGMENT_MIN_HEIGHT_DP = 44
 
 /**
- * Accessible segmented selector for choosing between discrete options.
+ * Accessible segmented selector with animated selection transitions.
  */
 @Composable
 fun <T> ZyroSegmentedSelector(
@@ -30,6 +38,9 @@ fun <T> ZyroSegmentedSelector(
     onOptionSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reducedMotion = rememberReducedMotion()
+    val duration = if (reducedMotion) 0 else ZyroTheme.motion.fastMs
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -38,8 +49,8 @@ fun <T> ZyroSegmentedSelector(
                 shape = ZyroTheme.shapes.md,
             )
             .border(
-                width = 1.dp,
-                color = ZyroTheme.colors.border,
+                width = ZyroTheme.dimens.borderHairline,
+                color = ZyroTheme.colors.borderSubtle,
                 shape = ZyroTheme.shapes.md,
             )
             .padding(ZyroTheme.spacing.xs)
@@ -48,45 +59,51 @@ fun <T> ZyroSegmentedSelector(
     ) {
         options.forEach { option ->
             val isSelected = option == selectedOption
-            val containerColor = if (isSelected) {
-                ZyroTheme.colors.surface
-            } else {
-                ZyroTheme.colors.surfaceSubtle
-            }
-            val textColor = if (isSelected) {
-                ZyroTheme.colors.textPrimary
-            } else {
-                ZyroTheme.colors.textSecondary
-            }
+            val containerColor by animateColorAsState(
+                targetValue = if (isSelected) ZyroTheme.colors.surfaceElevated else Color.Transparent,
+                animationSpec = tween(durationMillis = duration),
+                label = "segment_bg",
+            )
+            val textColor by animateColorAsState(
+                targetValue = if (isSelected) {
+                    ZyroTheme.colors.textPrimary
+                } else {
+                    ZyroTheme.colors.textSecondary
+                },
+                animationSpec = tween(durationMillis = duration),
+                label = "segment_text",
+            )
+            val borderColor by animateColorAsState(
+                targetValue = if (isSelected) ZyroTheme.colors.border else Color.Transparent,
+                animationSpec = tween(durationMillis = duration),
+                label = "segment_border",
+            )
 
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
+                    .defaultMinSize(minHeight = SEGMENT_MIN_HEIGHT_DP.dp)
                     .clip(ZyroTheme.shapes.sm)
                     .background(color = containerColor)
-                    .then(
-                        if (isSelected) {
-                            Modifier.border(
-                                width = 1.dp,
-                                color = ZyroTheme.colors.border,
-                                shape = ZyroTheme.shapes.sm,
-                            )
-                        } else {
-                            Modifier
-                        },
+                    .border(
+                        width = ZyroTheme.dimens.borderHairline,
+                        color = borderColor,
+                        shape = ZyroTheme.shapes.sm,
                     )
                     .selectable(
                         selected = isSelected,
                         role = Role.RadioButton,
                         onClick = { onOptionSelected(option) },
-                    ),
+                    )
+                    .padding(horizontal = ZyroTheme.spacing.sm),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = optionLabel(option),
                     style = ZyroTheme.typography.label,
                     color = textColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

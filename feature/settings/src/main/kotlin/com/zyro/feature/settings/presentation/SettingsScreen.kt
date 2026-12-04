@@ -17,22 +17,25 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.component.ZyroBadge
+import com.zyro.core.designsystem.component.ZyroBrandMark
 import com.zyro.core.designsystem.component.ZyroCard
 import com.zyro.core.designsystem.component.ZyroDivider
+import com.zyro.core.designsystem.component.ZyroIconBadge
 import com.zyro.core.designsystem.component.ZyroListRow
 import com.zyro.core.designsystem.component.ZyroSectionHeader
 import com.zyro.core.designsystem.component.ZyroSegmentedSelector
+import com.zyro.core.designsystem.component.ZyroSwitch
 import com.zyro.core.designsystem.component.ZyroTopBar
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
@@ -41,6 +44,12 @@ import com.zyro.feature.settings.presentation.components.GesturePreferencesSheet
 import com.zyro.feature.settings.presentation.components.HiddenMediaSheet
 import com.zyro.feature.settings.presentation.components.PlayerPreferencesSheet
 import com.zyro.feature.settings.presentation.components.SubtitleStyleSheet
+
+private const val SETTINGS_BADGE_SIZE_DP = 36
+private const val SETTINGS_ICON_SIZE_DP = 18
+private const val CHEVRON_ICON_SIZE_DP = 18
+private const val ABOUT_BRAND_SIZE_DP = 42
+private const val PERCENT_MULTIPLIER = 100
 
 @Composable
 fun SettingsScreen(
@@ -74,11 +83,11 @@ fun SettingsScreen(
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = 640.dp)
+                    .widthIn(max = ZyroTheme.dimens.maxContentWidth)
                     .fillMaxSize(),
                 contentPadding = PaddingValues(
                     horizontal = ZyroTheme.spacing.lg,
-                    vertical = ZyroTheme.spacing.xl,
+                    vertical = ZyroTheme.spacing.lg,
                 ),
                 verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xxl),
             ) {
@@ -138,9 +147,14 @@ private fun StatusBanner(
                 text = message,
                 style = ZyroTheme.typography.body,
                 color = ZyroTheme.colors.textPrimary,
+                modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onDismiss) {
-                Text("Dismiss")
+                Text(
+                    text = "Dismiss",
+                    style = ZyroTheme.typography.label,
+                    color = ZyroTheme.colors.accent,
+                )
             }
         }
     }
@@ -182,7 +196,7 @@ private fun AppearanceSection(
                     },
                 )
             }
-            ZyroDivider()
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
                 title = "Dynamic Color",
                 subtitle = if (isDynamicColorSupported) {
@@ -190,9 +204,15 @@ private fun AppearanceSection(
                 } else {
                     "Requires Android 12 or newer"
                 },
-                leadingIcon = ZyroIcons.Palette,
+                leadingContent = {
+                    SettingsRowBadge(
+                        icon = ZyroIcons.Palette,
+                        iconTint = ZyroTheme.colors.accent,
+                        containerColor = ZyroTheme.colors.accentContainer,
+                    )
+                },
                 trailing = {
-                    Switch(
+                    ZyroSwitch(
                         checked = uiState.dynamicColorEnabled && isDynamicColorSupported,
                         onCheckedChange = { enabled ->
                             onEvent(SettingsUiEvent.OnDynamicColorToggled(enabled))
@@ -201,13 +221,6 @@ private fun AppearanceSection(
                         modifier = Modifier.semantics {
                             contentDescription = "Toggle dynamic color"
                         },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = ZyroTheme.colors.onAccent,
-                            checkedTrackColor = ZyroTheme.colors.accent,
-                            uncheckedThumbColor = ZyroTheme.colors.textSecondary,
-                            uncheckedTrackColor = ZyroTheme.colors.surfaceSubtle,
-                            uncheckedBorderColor = ZyroTheme.colors.border,
-                        ),
                     )
                 },
             )
@@ -234,11 +247,11 @@ private fun PlaybackAndMediaSection(
                 title = "Player & Playback",
                 subtitle = "${playerPrefs.defaultSpeed}x • ${playerPrefs.defaultAspectRatio.name} • " +
                     "${playerPrefs.seekStepSeconds}s skip",
-                leadingIcon = ZyroIcons.Play,
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Play) },
                 trailing = { Chevron() },
                 onClick = { onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.PLAYER)) },
             )
-            ZyroDivider()
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
                 title = "Gestures",
                 subtitle = if (gesturePrefs.gesturesEnabled) {
@@ -246,24 +259,24 @@ private fun PlaybackAndMediaSection(
                 } else {
                     "Gestures disabled"
                 },
-                leadingIcon = ZyroIcons.Sliders,
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Sliders) },
                 trailing = { Chevron() },
                 onClick = { onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.GESTURES)) },
             )
-            ZyroDivider()
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
                 title = "Subtitles",
                 subtitle = "${subtitlePrefs.fontSizeSp.toInt()} sp • " +
-                    "${(subtitlePrefs.backgroundAlpha * 100).toInt()}% box opacity",
-                leadingIcon = ZyroIcons.Subtitles,
+                    "${(subtitlePrefs.backgroundAlpha * PERCENT_MULTIPLIER).toInt()}% box opacity",
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Subtitles) },
                 trailing = { Chevron() },
                 onClick = { onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.SUBTITLES)) },
             )
-            ZyroDivider()
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
                 title = "Rescan Media Library",
                 subtitle = "Refresh MediaStore & SAF folders now",
-                leadingIcon = ZyroIcons.Refresh,
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Refresh) },
                 onClick = { onEvent(SettingsUiEvent.OnRescanLibrary) },
             )
         }
@@ -284,7 +297,12 @@ private fun PrivacyAndStorageSection(
             ZyroListRow(
                 title = "Privacy",
                 subtitle = "No accounts, ads, analytics, or INTERNET permission",
-                leadingIcon = ZyroIcons.Shield,
+                leadingContent = {
+                    SettingsRowBadge(
+                        icon = ZyroIcons.Shield,
+                        iconTint = ZyroTheme.colors.success,
+                    )
+                },
                 trailing = {
                     ZyroBadge(
                         text = "Offline Only",
@@ -293,21 +311,21 @@ private fun PrivacyAndStorageSection(
                     )
                 },
             )
-            ZyroDivider()
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
                 title = "Hidden Media",
                 subtitle = "$hiddenCount hidden video(s) • Excluded from library (not encrypted)",
-                leadingIcon = ZyroIcons.EyeOff,
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.EyeOff) },
                 trailing = { Chevron() },
                 onClick = {
                     onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.HIDDEN_MEDIA))
                 },
             )
-            ZyroDivider()
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
                 title = "Clear Thumbnail Cache",
                 subtitle = "Evict cached video frame previews from memory and disk",
-                leadingIcon = ZyroIcons.Storage,
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Storage) },
                 onClick = { onEvent(SettingsUiEvent.OnClearThumbnailCache) },
             )
         }
@@ -321,13 +339,15 @@ private fun AboutSection() {
         ZyroCard(contentPadding = PaddingValues(0.dp)) {
             ZyroListRow(
                 title = "ZYRO",
-                subtitle = "Play Without Limits. • Offline Android Video Player",
-                leadingIcon = ZyroIcons.Info,
+                subtitle = "Play Without Limits. • Offline Video Player",
+                leadingContent = {
+                    ZyroBrandMark(size = ABOUT_BRAND_SIZE_DP.dp)
+                },
                 trailing = {
-                    Text(
-                        text = "v1.0.0",
-                        style = ZyroTheme.typography.label,
-                        color = ZyroTheme.colors.textSecondary,
+                    ZyroBadge(
+                        text = "v1.1.0",
+                        containerColor = ZyroTheme.colors.surfaceSubtle,
+                        contentColor = ZyroTheme.colors.textSecondary,
                     )
                 },
             )
@@ -337,12 +357,27 @@ private fun AboutSection() {
 }
 
 @Composable
+private fun SettingsRowBadge(
+    icon: ImageVector,
+    iconTint: Color = ZyroTheme.colors.textSecondary,
+    containerColor: Color = ZyroTheme.colors.surfaceSubtle,
+) {
+    ZyroIconBadge(
+        icon = icon,
+        size = SETTINGS_BADGE_SIZE_DP.dp,
+        iconSize = SETTINGS_ICON_SIZE_DP.dp,
+        containerColor = containerColor,
+        iconTint = iconTint,
+    )
+}
+
+@Composable
 private fun Chevron() {
     Icon(
         imageVector = ZyroIcons.ChevronRight,
         contentDescription = null,
         tint = ZyroTheme.colors.textTertiary,
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(CHEVRON_ICON_SIZE_DP.dp),
     )
 }
 

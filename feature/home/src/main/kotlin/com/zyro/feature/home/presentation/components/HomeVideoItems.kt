@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyro.core.common.media.FileSizeFormatter
@@ -30,7 +31,13 @@ import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.domain.media.VideoMedia
 
-@OptIn(ExperimentalFoundationApi::class)
+private const val CONTINUE_CARD_WIDTH_DP = 208
+private const val LIST_THUMBNAIL_WIDTH_DP = 124
+private const val SELECTION_INDICATOR_SIZE_DP = 22
+private const val SELECTION_CHECK_SIZE_DP = 13
+private const val GRID_MORE_BUTTON_SIZE_DP = 32
+private const val GRID_MORE_ICON_SIZE_DP = 18
+
 @Composable
 fun ContinueWatchingCard(
     video: VideoMedia,
@@ -41,7 +48,7 @@ fun ContinueWatchingCard(
     ZyroCard(
         onClick = onClick,
         contentPadding = PaddingValues(ZyroTheme.spacing.sm),
-        modifier = modifier.width(196.dp),
+        modifier = modifier.width(CONTINUE_CARD_WIDTH_DP.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm)) {
             ZyroVideoThumbnail(
@@ -52,20 +59,25 @@ fun ContinueWatchingCard(
                 thumbnailLoader = thumbnailLoader,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                text = video.title,
-                style = ZyroTheme.typography.label,
-                color = ZyroTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = video.folderName,
-                style = ZyroTheme.typography.caption,
-                color = ZyroTheme.colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = ZyroTheme.spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = video.title,
+                    style = ZyroTheme.typography.label,
+                    color = ZyroTheme.colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = video.folderName,
+                    style = ZyroTheme.typography.caption,
+                    color = ZyroTheme.colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -83,20 +95,32 @@ fun HomeVideoListItem(
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val borderColor = if (isSelected) ZyroTheme.colors.accent else ZyroTheme.colors.border
-    val bgColor = if (isSelected) ZyroTheme.colors.accentContainer else ZyroTheme.colors.surface
+    val bgColor = if (isSelected) ZyroTheme.colors.accentContainer else Color.Transparent
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(ZyroTheme.shapes.lg)
             .background(bgColor)
-            .border(width = 1.dp, color = borderColor, shape = ZyroTheme.shapes.lg)
+            .then(
+                if (isSelected) {
+                    Modifier.border(
+                        width = ZyroTheme.dimens.borderHairline,
+                        color = ZyroTheme.colors.accent,
+                        shape = ZyroTheme.shapes.lg,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(ZyroTheme.spacing.md),
+            .padding(
+                horizontal = ZyroTheme.spacing.sm,
+                vertical = ZyroTheme.spacing.md,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
@@ -106,7 +130,7 @@ fun HomeVideoListItem(
             durationMs = video.durationMs,
             progressFraction = video.progressFraction,
             thumbnailLoader = thumbnailLoader,
-            modifier = Modifier.width(116.dp),
+            modifier = Modifier.width(LIST_THUMBNAIL_WIDTH_DP.dp),
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -130,21 +154,27 @@ fun HomeVideoListItem(
         if (isSelectionMode) {
             SelectionIndicator(selected = isSelected)
         } else {
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    imageVector = if (video.isFavorite) ZyroIcons.HeartFilled else ZyroIcons.Heart,
-                    contentDescription = if (video.isFavorite) "Remove favorite" else "Favorite",
-                    tint = if (video.isFavorite) ZyroTheme.colors.accent else ZyroTheme.colors.textTertiary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            IconButton(onClick = onOpenDetails) {
-                Icon(
-                    imageVector = ZyroIcons.MoreVert,
-                    contentDescription = "Media details",
-                    tint = ZyroTheme.colors.textSecondary,
-                    modifier = Modifier.size(20.dp),
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector = if (video.isFavorite) ZyroIcons.HeartFilled else ZyroIcons.Heart,
+                        contentDescription = if (video.isFavorite) "Remove favorite" else "Favorite",
+                        tint = if (video.isFavorite) {
+                            ZyroTheme.colors.accent
+                        } else {
+                            ZyroTheme.colors.textTertiary
+                        },
+                        modifier = Modifier.size(ZyroTheme.dimens.iconMd),
+                    )
+                }
+                IconButton(onClick = onOpenDetails) {
+                    Icon(
+                        imageVector = ZyroIcons.MoreVert,
+                        contentDescription = "Media details",
+                        tint = ZyroTheme.colors.textSecondary,
+                        modifier = Modifier.size(ZyroTheme.dimens.iconMd),
+                    )
+                }
             }
         }
     }
@@ -161,7 +191,7 @@ fun HomeVideoGridItem(
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val borderColor = if (isSelected) ZyroTheme.colors.accent else ZyroTheme.colors.border
+    val borderColor = if (isSelected) ZyroTheme.colors.accent else ZyroTheme.colors.borderSubtle
     val bgColor = if (isSelected) ZyroTheme.colors.accentContainer else ZyroTheme.colors.surface
 
     Column(
@@ -169,7 +199,11 @@ fun HomeVideoGridItem(
             .fillMaxWidth()
             .clip(ZyroTheme.shapes.lg)
             .background(bgColor)
-            .border(width = 1.dp, color = borderColor, shape = ZyroTheme.shapes.lg)
+            .border(
+                width = ZyroTheme.dimens.borderHairline,
+                color = borderColor,
+                shape = ZyroTheme.shapes.lg,
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -186,7 +220,9 @@ fun HomeVideoGridItem(
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = ZyroTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -202,18 +238,22 @@ fun HomeVideoGridItem(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = FileSizeFormatter.formatBytes(video.sizeBytes),
+                    text = "${video.folderName} • ${FileSizeFormatter.formatBytes(video.sizeBytes)}",
                     style = ZyroTheme.typography.caption,
                     color = ZyroTheme.colors.textSecondary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onOpenDetails, modifier = Modifier.size(32.dp)) {
+            IconButton(
+                onClick = onOpenDetails,
+                modifier = Modifier.size(GRID_MORE_BUTTON_SIZE_DP.dp),
+            ) {
                 Icon(
                     imageVector = ZyroIcons.MoreVert,
                     contentDescription = "Media details",
                     tint = ZyroTheme.colors.textSecondary,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(GRID_MORE_ICON_SIZE_DP.dp),
                 )
             }
         }
@@ -223,12 +263,17 @@ fun HomeVideoGridItem(
 @Composable
 private fun SelectionIndicator(selected: Boolean) {
     val bg = if (selected) ZyroTheme.colors.accent else ZyroTheme.colors.surfaceSubtle
+    val border = if (selected) ZyroTheme.colors.accent else ZyroTheme.colors.border
     Box(
         modifier = Modifier
-            .size(24.dp)
+            .size(SELECTION_INDICATOR_SIZE_DP.dp)
             .clip(ZyroTheme.shapes.full)
             .background(bg)
-            .border(width = 1.dp, color = ZyroTheme.colors.border, shape = ZyroTheme.shapes.full),
+            .border(
+                width = ZyroTheme.dimens.borderHairline,
+                color = border,
+                shape = ZyroTheme.shapes.full,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
@@ -236,7 +281,7 @@ private fun SelectionIndicator(selected: Boolean) {
                 imageVector = ZyroIcons.Check,
                 contentDescription = "Selected",
                 tint = ZyroTheme.colors.onAccent,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(SELECTION_CHECK_SIZE_DP.dp),
             )
         }
     }

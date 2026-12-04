@@ -1,18 +1,11 @@
 package com.zyro.core.designsystem.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,8 +15,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.theme.ZyroTheme
 
+private const val EMPTY_BADGE_SIZE_DP = 56
+private const val EMPTY_ICON_SIZE_DP = 26
+
 /**
- * Calm, informative empty state with optional action button.
+ * Calm, informative empty state with optional badge and primary action CTA.
  */
 @Composable
 fun ZyroEmptyState(
@@ -35,47 +31,41 @@ fun ZyroEmptyState(
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
 ) {
-    ZyroCard(modifier = modifier) {
+    ZyroCard(
+        modifier = modifier,
+        containerColor = ZyroTheme.colors.surface,
+        borderColor = ZyroTheme.colors.borderSubtle,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = ZyroTheme.spacing.lg),
+                .padding(
+                    horizontal = ZyroTheme.spacing.md,
+                    vertical = ZyroTheme.spacing.xl,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .background(
-                        color = ZyroTheme.colors.surfaceSubtle,
-                        shape = ZyroTheme.shapes.lg,
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = ZyroTheme.colors.border,
-                        shape = ZyroTheme.shapes.lg,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = ZyroTheme.colors.accent,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            ZyroIconBadge(
+                icon = icon,
+                size = EMPTY_BADGE_SIZE_DP.dp,
+                iconSize = EMPTY_ICON_SIZE_DP.dp,
+                containerColor = ZyroTheme.colors.accentContainer,
+                iconTint = ZyroTheme.colors.accent,
+                borderColor = ZyroTheme.colors.borderSubtle,
+            )
             if (badgeText != null) {
                 Spacer(modifier = Modifier.height(ZyroTheme.spacing.md))
                 ZyroBadge(text = badgeText)
             }
-            Spacer(modifier = Modifier.height(ZyroTheme.spacing.md))
+            Spacer(modifier = Modifier.height(ZyroTheme.spacing.lg))
             Text(
                 text = title,
                 style = ZyroTheme.typography.title,
                 color = ZyroTheme.colors.textPrimary,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(ZyroTheme.spacing.sm))
+            Spacer(modifier = Modifier.height(ZyroTheme.spacing.xs))
             Text(
                 text = description,
                 style = ZyroTheme.typography.body,
@@ -83,15 +73,8 @@ fun ZyroEmptyState(
                 textAlign = TextAlign.Center,
             )
             if (actionLabel != null && onActionClick != null) {
-                Spacer(modifier = Modifier.height(ZyroTheme.spacing.lg))
-                Button(
-                    onClick = onActionClick,
-                    shape = ZyroTheme.shapes.md,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ZyroTheme.colors.accent,
-                        contentColor = ZyroTheme.colors.onAccent,
-                    ),
-                ) {
+                Spacer(modifier = Modifier.height(ZyroTheme.spacing.xl))
+                ZyroPrimaryButton(onClick = onActionClick) {
                     Text(
                         text = actionLabel,
                         style = ZyroTheme.typography.label,

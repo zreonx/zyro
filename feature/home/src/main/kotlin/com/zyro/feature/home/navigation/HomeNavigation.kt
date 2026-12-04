@@ -8,15 +8,11 @@ import com.zyro.feature.home.presentation.HomeRoute
 fun NavGraphBuilder.homeScreen(
     onOpenPlayer: () -> Unit,
     onOpenFolders: () -> Unit,
-    onOpenPlaylists: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     composable<ZyroRoute.HomeRoute> {
         HomeRoute(
             onOpenPlayer = onOpenPlayer,
             onOpenFolders = onOpenFolders,
-            onOpenPlaylists = onOpenPlaylists,
-            onOpenSettings = onOpenSettings,
         )
     }
 }

@@ -1,29 +1,43 @@
 package com.zyro.feature.player.presentation.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zyro.core.common.playback.TimeFormatter
 import com.zyro.core.designsystem.component.ZyroDivider
+import com.zyro.core.designsystem.component.ZyroFilterPill
 import com.zyro.core.designsystem.component.ZyroListRow
+import com.zyro.core.designsystem.component.ZyroModalBottomSheet
+import com.zyro.core.designsystem.component.ZyroSecondaryButton
+import com.zyro.core.designsystem.component.ZyroSheetHeader
+import com.zyro.core.designsystem.component.ZyroSwitch
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.core.model.SubtitleStylePreferences
@@ -37,70 +51,61 @@ private const val MILLIS_PER_MINUTE = 60_000L
 private const val SYNC_RANGE_MS = 5_000f
 private const val MIN_SUBTITLE_FONT_SP = 12f
 private const val MAX_SUBTITLE_FONT_SP = 32f
+private const val CHECK_ICON_SIZE_DP = 18
+private const val ACTION_ICON_SIZE_DP = 16
+private const val PREVIEW_SURFACE_HEX = 0xFF10131C
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioTrackSheet(
     tracks: List<AudioTrackInfo>,
     onSelectTrack: (groupIndex: Int, trackIndex: Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = ZyroTheme.colors.surface,
-        contentColor = ZyroTheme.colors.textPrimary,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = ZyroTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
-        ) {
+    ZyroModalBottomSheet(onDismissRequest = onDismiss) {
+        ZyroSheetHeader(
+            title = "Audio Tracks",
+            subtitle = if (tracks.isEmpty()) "No alternate tracks" else "${tracks.size} available",
+        )
+        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+        if (tracks.isEmpty()) {
             Text(
-                text = "Audio Tracks",
-                style = ZyroTheme.typography.title,
-                color = ZyroTheme.colors.textPrimary,
-                modifier = Modifier.padding(horizontal = ZyroTheme.spacing.lg),
+                text = "No selectable audio tracks found in this media.",
+                style = ZyroTheme.typography.body,
+                color = ZyroTheme.colors.textSecondary,
+                modifier = Modifier.padding(ZyroTheme.spacing.xl),
             )
-            ZyroDivider()
-            if (tracks.isEmpty()) {
-                Text(
-                    text = "No selectable audio tracks found in this media.",
-                    style = ZyroTheme.typography.body,
-                    color = ZyroTheme.colors.textSecondary,
-                    modifier = Modifier.padding(ZyroTheme.spacing.lg),
-                )
-            } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = ZyroTheme.spacing.md)) {
-                    items(
-                        items = tracks,
-                        key = { "${it.groupIndex}_${it.trackIndex}" },
-                    ) { track ->
-                        ZyroListRow(
-                            title = track.label,
-                            subtitle = track.language,
-                            trailing = if (track.isSelected) {
-                                {
-                                    Icon(
-                                        imageVector = ZyroIcons.Check,
-                                        contentDescription = "Selected",
-                                        tint = ZyroTheme.colors.accent,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            } else {
-                                null
-                            },
-                            onClick = { onSelectTrack(track.groupIndex, track.trackIndex) },
-                        )
-                    }
+        } else {
+            LazyColumn(contentPadding = PaddingValues(vertical = ZyroTheme.spacing.xs)) {
+                items(
+                    items = tracks,
+                    key = { "${it.groupIndex}_${it.trackIndex}" },
+                ) { track ->
+                    ZyroListRow(
+                        title = track.label,
+                        subtitle = track.language,
+                        modifier = Modifier.background(
+                            if (track.isSelected) ZyroTheme.colors.accentContainer else Color.Transparent,
+                        ),
+                        trailing = if (track.isSelected) {
+                            {
+                                Icon(
+                                    imageVector = ZyroIcons.Check,
+                                    contentDescription = "Selected",
+                                    tint = ZyroTheme.colors.accent,
+                                    modifier = Modifier.size(CHECK_ICON_SIZE_DP.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = { onSelectTrack(track.groupIndex, track.trackIndex) },
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubtitleSheet(
     tracks: List<SubtitleTrackInfo>,
@@ -114,103 +119,156 @@ fun SubtitleSheet(
     onFontSizeChanged: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = ZyroTheme.colors.surface,
-        contentColor = ZyroTheme.colors.textPrimary,
-    ) {
-        Column(
+    ZyroModalBottomSheet(onDismissRequest = onDismiss) {
+        ZyroSheetHeader(
+            title = "Subtitles",
+            trailing = {
+                ZyroSecondaryButton(onClick = onPickExternalSubtitle) {
+                    Text(
+                        text = "Load File",
+                        style = ZyroTheme.typography.label,
+                    )
+                }
+            },
+        )
+        ZyroListRow(
+            title = "Show Subtitles",
+            trailing = {
+                ZyroSwitch(
+                    checked = subtitlesEnabled,
+                    onCheckedChange = onToggleEnabled,
+                )
+            },
+        )
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = ZyroTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+                .padding(horizontal = ZyroTheme.spacing.xl, vertical = ZyroTheme.spacing.xs)
+                .clip(ZyroTheme.shapes.md)
+                .background(Color(PREVIEW_SURFACE_HEX))
+                .border(
+                    width = ZyroTheme.dimens.borderHairline,
+                    color = ZyroTheme.colors.borderSubtle,
+                    shape = ZyroTheme.shapes.md,
+                )
+                .padding(vertical = ZyroTheme.spacing.md, horizontal = ZyroTheme.spacing.lg),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color.Black.copy(alpha = style.backgroundAlpha.coerceIn(0f, 1f)),
+                        shape = ZyroTheme.shapes.sm,
+                    )
+                    .padding(horizontal = ZyroTheme.spacing.md, vertical = ZyroTheme.spacing.xs),
+            ) {
+                Text(
+                    text = "Sample subtitle preview",
+                    color = Color(style.textColorArgb.toInt()),
+                    fontSize = style.fontSizeSp.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.padding(
+                horizontal = ZyroTheme.spacing.xl,
+                vertical = ZyroTheme.spacing.sm,
+            ),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ZyroTheme.spacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Subtitles",
-                    style = ZyroTheme.typography.title,
+                    text = "Sync Offset",
+                    style = ZyroTheme.typography.caption,
+                    color = ZyroTheme.colors.textSecondary,
+                )
+                Text(
+                    text = "${syncOffsetMs} ms",
+                    style = ZyroTheme.typography.numeric,
                     color = ZyroTheme.colors.textPrimary,
                 )
-                OutlinedButton(onClick = onPickExternalSubtitle) {
-                    Text("Load File")
-                }
             }
-            ZyroListRow(
-                title = "Show Subtitles",
-                trailing = {
-                    Switch(
-                        checked = subtitlesEnabled,
-                        onCheckedChange = onToggleEnabled,
-                    )
-                },
+            Slider(
+                value = syncOffsetMs.toFloat().coerceIn(-SYNC_RANGE_MS, SYNC_RANGE_MS),
+                onValueChange = { onSyncOffsetChanged(it.toLong()) },
+                valueRange = -SYNC_RANGE_MS..SYNC_RANGE_MS,
+                colors = SliderDefaults.colors(
+                    thumbColor = ZyroTheme.colors.accent,
+                    activeTrackColor = ZyroTheme.colors.accent,
+                    inactiveTrackColor = ZyroTheme.colors.border,
+                ),
             )
-            Column(modifier = Modifier.padding(horizontal = ZyroTheme.spacing.lg)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Text(
-                    text = "Sync Offset: ${syncOffsetMs} ms",
+                    text = "Font Size",
                     style = ZyroTheme.typography.caption,
                     color = ZyroTheme.colors.textSecondary,
                 )
-                Slider(
-                    value = syncOffsetMs.toFloat().coerceIn(-SYNC_RANGE_MS, SYNC_RANGE_MS),
-                    onValueChange = { onSyncOffsetChanged(it.toLong()) },
-                    valueRange = -SYNC_RANGE_MS..SYNC_RANGE_MS,
-                )
                 Text(
-                    text = "Font Size: ${style.fontSizeSp.toInt()} sp",
-                    style = ZyroTheme.typography.caption,
-                    color = ZyroTheme.colors.textSecondary,
-                )
-                Slider(
-                    value = style.fontSizeSp.coerceIn(MIN_SUBTITLE_FONT_SP, MAX_SUBTITLE_FONT_SP),
-                    onValueChange = onFontSizeChanged,
-                    valueRange = MIN_SUBTITLE_FONT_SP..MAX_SUBTITLE_FONT_SP,
+                    text = "${style.fontSizeSp.toInt()} sp",
+                    style = ZyroTheme.typography.numeric,
+                    color = ZyroTheme.colors.textPrimary,
                 )
             }
-            ZyroDivider()
-            if (tracks.isEmpty()) {
-                Text(
-                    text = "No embedded subtitles. Tap Load File to attach .srt, .vtt, or .ass.",
-                    style = ZyroTheme.typography.body,
-                    color = ZyroTheme.colors.textSecondary,
-                    modifier = Modifier.padding(ZyroTheme.spacing.lg),
-                )
-            } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = ZyroTheme.spacing.md)) {
-                    items(
-                        items = tracks,
-                        key = { "${it.groupIndex}_${it.trackIndex}" },
-                    ) { track ->
-                        ZyroListRow(
-                            title = track.label,
-                            subtitle = if (track.isExternal) "External" else track.mimeType,
-                            trailing = if (track.isSelected) {
-                                {
-                                    Icon(
-                                        imageVector = ZyroIcons.Check,
-                                        contentDescription = "Selected",
-                                        tint = ZyroTheme.colors.accent,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            } else {
-                                null
-                            },
-                            onClick = { onSelectTrack(track.groupIndex, track.trackIndex) },
-                        )
-                    }
+            Slider(
+                value = style.fontSizeSp.coerceIn(MIN_SUBTITLE_FONT_SP, MAX_SUBTITLE_FONT_SP),
+                onValueChange = onFontSizeChanged,
+                valueRange = MIN_SUBTITLE_FONT_SP..MAX_SUBTITLE_FONT_SP,
+                colors = SliderDefaults.colors(
+                    thumbColor = ZyroTheme.colors.accent,
+                    activeTrackColor = ZyroTheme.colors.accent,
+                    inactiveTrackColor = ZyroTheme.colors.border,
+                ),
+            )
+        }
+        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+        if (tracks.isEmpty()) {
+            Text(
+                text = "No embedded subtitles. Tap Load File to attach .srt, .vtt, or .ass.",
+                style = ZyroTheme.typography.body,
+                color = ZyroTheme.colors.textSecondary,
+                modifier = Modifier.padding(ZyroTheme.spacing.xl),
+            )
+        } else {
+            LazyColumn(contentPadding = PaddingValues(vertical = ZyroTheme.spacing.xs)) {
+                items(
+                    items = tracks,
+                    key = { "${it.groupIndex}_${it.trackIndex}" },
+                ) { track ->
+                    ZyroListRow(
+                        title = track.label,
+                        subtitle = if (track.isExternal) "External" else track.mimeType,
+                        modifier = Modifier.background(
+                            if (track.isSelected) ZyroTheme.colors.accentContainer else Color.Transparent,
+                        ),
+                        trailing = if (track.isSelected) {
+                            {
+                                Icon(
+                                    imageVector = ZyroIcons.Check,
+                                    contentDescription = "Selected",
+                                    tint = ZyroTheme.colors.accent,
+                                    modifier = Modifier.size(CHECK_ICON_SIZE_DP.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = { onSelectTrack(track.groupIndex, track.trackIndex) },
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MorePlaybackOptionsSheet(
     aspectRatioMode: VideoAspectRatioMode,
@@ -227,25 +285,17 @@ fun MorePlaybackOptionsSheet(
     onEnterPip: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = ZyroTheme.colors.surface,
-        contentColor = ZyroTheme.colors.textPrimary,
-    ) {
+    ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = ZyroTheme.spacing.xl),
+            contentPadding = PaddingValues(bottom = ZyroTheme.spacing.sm),
         ) {
             item(key = "header") {
-                Text(
-                    text = "Playback Options",
-                    style = ZyroTheme.typography.title,
-                    color = ZyroTheme.colors.textPrimary,
-                    modifier = Modifier.padding(
-                        horizontal = ZyroTheme.spacing.lg,
-                        vertical = ZyroTheme.spacing.sm,
-                    ),
+                ZyroSheetHeader(
+                    title = "Playback Options",
+                    subtitle = "Display, sleep timer, A-B loop, and aspect ratio",
                 )
+                ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             }
             item(key = "audio_only") {
                 ZyroListRow(
@@ -253,7 +303,7 @@ fun MorePlaybackOptionsSheet(
                     subtitle = "Disable video track to save battery",
                     leadingIcon = ZyroIcons.Headphones,
                     trailing = {
-                        Switch(
+                        ZyroSwitch(
                             checked = isAudioOnlyMode,
                             onCheckedChange = onToggleAudioOnly,
                         )
@@ -267,11 +317,23 @@ fun MorePlaybackOptionsSheet(
                         .padding(horizontal = ZyroTheme.spacing.lg, vertical = ZyroTheme.spacing.sm),
                     horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
                 ) {
-                    OutlinedButton(onClick = onRotateScreen, modifier = Modifier.weight(1f)) {
-                        Text("Rotate Screen")
+                    ZyroSecondaryButton(onClick = onRotateScreen, modifier = Modifier.weight(1f)) {
+                        Icon(
+                            imageVector = ZyroIcons.RotateScreen,
+                            contentDescription = null,
+                            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+                        )
+                        Spacer(modifier = Modifier.width(ZyroTheme.spacing.sm))
+                        Text("Rotate", style = ZyroTheme.typography.label)
                     }
-                    OutlinedButton(onClick = onEnterPip, modifier = Modifier.weight(1f)) {
-                        Text("Picture-in-Picture")
+                    ZyroSecondaryButton(onClick = onEnterPip, modifier = Modifier.weight(1f)) {
+                        Icon(
+                            imageVector = ZyroIcons.Pip,
+                            contentDescription = null,
+                            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+                        )
+                        Spacer(modifier = Modifier.width(ZyroTheme.spacing.sm))
+                        Text("PiP", style = ZyroTheme.typography.label)
                     }
                 }
             }
@@ -283,70 +345,120 @@ fun MorePlaybackOptionsSheet(
                         horizontal = ZyroTheme.spacing.lg,
                         vertical = ZyroTheme.spacing.sm,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
                 ) {
-                    Text(
-                        text = "A-B Repeat ($labelA → $labelB)",
-                        style = ZyroTheme.typography.bodyLarge,
-                        color = ZyroTheme.colors.textPrimary,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "A-B Repeat",
+                            style = ZyroTheme.typography.bodyLarge,
+                            color = ZyroTheme.colors.textPrimary,
+                        )
+                        Text(
+                            text = "$labelA → $labelB",
+                            style = ZyroTheme.typography.numeric,
+                            color = ZyroTheme.colors.textSecondary,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm)) {
-                        OutlinedButton(onClick = onSetPointA) { Text("Set A") }
-                        OutlinedButton(onClick = onSetPointB) { Text("Set B") }
-                        TextButton(onClick = onClearAbRepeat) { Text("Clear") }
+                        ZyroFilterPill(
+                            label = "Set A",
+                            selected = abRepeat.pointAMs != null,
+                            onClick = onSetPointA,
+                        )
+                        ZyroFilterPill(
+                            label = "Set B",
+                            selected = abRepeat.pointBMs != null,
+                            onClick = onSetPointB,
+                        )
+                        TextButton(onClick = onClearAbRepeat) {
+                            Text(
+                                text = "Clear",
+                                style = ZyroTheme.typography.label,
+                                color = ZyroTheme.colors.textSecondary,
+                            )
+                        }
                     }
                 }
             }
             item(key = "sleep_timer") {
                 val timerText = sleepTimerRemainingMs?.let {
-                    "Remaining: ${TimeFormatter.formatDuration(it)}"
+                    TimeFormatter.formatDuration(it)
                 } ?: "Off"
                 Column(
                     modifier = Modifier.padding(
                         horizontal = ZyroTheme.spacing.lg,
                         vertical = ZyroTheme.spacing.sm,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
                 ) {
-                    Text(
-                        text = "Sleep Timer ($timerText)",
-                        style = ZyroTheme.typography.bodyLarge,
-                        color = ZyroTheme.colors.textPrimary,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs)) {
-                        TextButton(onClick = { onSetSleepTimer(null) }) { Text("Off") }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Sleep Timer",
+                            style = ZyroTheme.typography.bodyLarge,
+                            color = ZyroTheme.colors.textPrimary,
+                        )
+                        Text(
+                            text = timerText,
+                            style = ZyroTheme.typography.numeric,
+                            color = if (sleepTimerRemainingMs != null) {
+                                ZyroTheme.colors.accent
+                            } else {
+                                ZyroTheme.colors.textSecondary
+                            },
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+                    ) {
+                        ZyroFilterPill(
+                            label = "Off",
+                            selected = sleepTimerRemainingMs == null,
+                            onClick = { onSetSleepTimer(null) },
+                        )
                         SLEEP_PRESETS_MINUTES.forEach { minutes ->
-                            TextButton(
+                            ZyroFilterPill(
+                                label = "${minutes}m",
+                                selected = false,
                                 onClick = { onSetSleepTimer(minutes * MILLIS_PER_MINUTE) },
-                            ) {
-                                Text("${minutes}m")
-                            }
+                            )
                         }
                     }
                 }
             }
             item(key = "aspect_header") {
-                ZyroDivider()
+                ZyroDivider(color = ZyroTheme.colors.borderSubtle)
                 Text(
-                    text = "Aspect Ratio",
-                    style = ZyroTheme.typography.label,
-                    color = ZyroTheme.colors.textSecondary,
+                    text = "ASPECT RATIO",
+                    style = ZyroTheme.typography.overline,
+                    color = ZyroTheme.colors.textTertiary,
                     modifier = Modifier.padding(
                         horizontal = ZyroTheme.spacing.lg,
-                        vertical = ZyroTheme.spacing.sm,
+                        vertical = ZyroTheme.spacing.md,
                     ),
                 )
             }
             items(VideoAspectRatioMode.entries) { mode ->
                 ZyroListRow(
-                    title = mode.name.replace('_', ' '),
+                    title = formatAspectRatioLabel(mode),
+                    modifier = Modifier.background(
+                        if (mode == aspectRatioMode) ZyroTheme.colors.accentContainer else Color.Transparent,
+                    ),
                     trailing = if (mode == aspectRatioMode) {
                         {
                             Icon(
                                 imageVector = ZyroIcons.Check,
                                 contentDescription = "Selected",
                                 tint = ZyroTheme.colors.accent,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(CHECK_ICON_SIZE_DP.dp),
                             )
                         }
                     } else {
@@ -357,4 +469,13 @@ fun MorePlaybackOptionsSheet(
             }
         }
     }
+}
+
+private fun formatAspectRatioLabel(mode: VideoAspectRatioMode): String = when (mode) {
+    VideoAspectRatioMode.FIT -> "Fit Screen"
+    VideoAspectRatioMode.FILL -> "Fill Screen"
+    VideoAspectRatioMode.ZOOM -> "Crop to Fill"
+    VideoAspectRatioMode.RATIO_16_9 -> "16 : 9"
+    VideoAspectRatioMode.RATIO_4_3 -> "4 : 3"
+    VideoAspectRatioMode.ORIGINAL -> "Original"
 }

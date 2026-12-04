@@ -1,6 +1,7 @@
 package com.zyro.feature.folders.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -21,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyro.core.common.media.FileSizeFormatter
@@ -30,6 +32,7 @@ import com.zyro.core.designsystem.component.ZyroBadge
 import com.zyro.core.designsystem.component.ZyroCard
 import com.zyro.core.designsystem.component.ZyroDivider
 import com.zyro.core.designsystem.component.ZyroEmptyState
+import com.zyro.core.designsystem.component.ZyroIconBadge
 import com.zyro.core.designsystem.component.ZyroListRow
 import com.zyro.core.designsystem.component.ZyroTopBar
 import com.zyro.core.designsystem.component.ZyroVideoThumbnail
@@ -38,6 +41,12 @@ import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.domain.media.MediaSourceType
 import com.zyro.domain.media.VideoFolder
 import com.zyro.domain.media.VideoMedia
+
+private const val FOLDER_BADGE_SIZE_DP = 42
+private const val FOLDER_TRASH_ICON_DP = 18
+private const val CHEVRON_ICON_DP = 18
+private const val DETAIL_THUMBNAIL_WIDTH_DP = 120
+private const val DETAIL_DIVIDER_START_DP = 140
 
 @Composable
 fun FoldersScreen(
@@ -60,7 +69,7 @@ fun FoldersScreen(
             subtitle = if (activeFolder != null) {
                 "${uiState.folderVideos.size} videos"
             } else {
-                "MediaStore & SAF directories"
+                "Local & SAF directories"
             },
             leadingContent = if (activeFolder != null) {
                 {
@@ -69,7 +78,7 @@ fun FoldersScreen(
                             imageVector = ZyroIcons.ArrowBack,
                             contentDescription = "Back to folders",
                             tint = ZyroTheme.colors.textPrimary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(ZyroTheme.dimens.iconMd),
                         )
                     }
                 }
@@ -82,7 +91,7 @@ fun FoldersScreen(
                         imageVector = ZyroIcons.Plus,
                         contentDescription = "Add SAF folder",
                         tint = ZyroTheme.colors.textPrimary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(ZyroTheme.dimens.iconMd),
                     )
                 }
                 IconButton(onClick = { onEvent(FoldersUiEvent.OnRescan) }) {
@@ -90,7 +99,7 @@ fun FoldersScreen(
                         imageVector = ZyroIcons.Refresh,
                         contentDescription = "Rescan folders",
                         tint = ZyroTheme.colors.textPrimary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(ZyroTheme.dimens.iconMd),
                     )
                 }
             },
@@ -135,11 +144,11 @@ private fun FoldersListContent(
 ) {
     LazyColumn(
         modifier = Modifier
-            .widthIn(max = 640.dp)
+            .widthIn(max = ZyroTheme.dimens.maxContentWidth)
             .fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = ZyroTheme.spacing.lg,
-            vertical = ZyroTheme.spacing.lg,
+            vertical = ZyroTheme.spacing.md,
         ),
         verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
@@ -158,41 +167,55 @@ private fun FoldersListContent(
             item(key = "folders_card") {
                 ZyroCard(contentPadding = PaddingValues(0.dp)) {
                     folders.forEachIndexed { index, folder ->
+                        val isSaf = folder.sourceType == MediaSourceType.SAF
                         val duration = TimeFormatter.formatDuration(folder.totalDurationMs)
                         ZyroListRow(
                             title = folder.name,
                             subtitle = "${folder.itemCount} videos • $duration",
-                            leadingIcon = ZyroIcons.Folder,
+                            leadingContent = {
+                                ZyroIconBadge(
+                                    icon = ZyroIcons.Folder,
+                                    size = FOLDER_BADGE_SIZE_DP.dp,
+                                    containerColor = if (isSaf) {
+                                        ZyroTheme.colors.accentContainer
+                                    } else {
+                                        ZyroTheme.colors.surfaceSubtle
+                                    },
+                                    iconTint = if (isSaf) {
+                                        ZyroTheme.colors.accent
+                                    } else {
+                                        ZyroTheme.colors.textSecondary
+                                    },
+                                )
+                            },
                             trailing = {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
                                 ) {
-                                    ZyroBadge(
-                                        text = if (folder.sourceType == MediaSourceType.SAF) {
-                                            "SAF"
-                                        } else {
-                                            "MediaStore"
-                                        },
-                                        containerColor = ZyroTheme.colors.surfaceSubtle,
-                                        contentColor = ZyroTheme.colors.textSecondary,
-                                    )
-                                    if (folder.sourceType == MediaSourceType.SAF) {
+                                    if (isSaf) {
+                                        ZyroBadge(text = "SAF")
                                         IconButton(onClick = { onRemoveSafFolder(folder.id) }) {
                                             Icon(
                                                 imageVector = ZyroIcons.Trash,
                                                 contentDescription = "Remove SAF folder",
                                                 tint = ZyroTheme.colors.textSecondary,
-                                                modifier = Modifier.size(18.dp),
+                                                modifier = Modifier.size(FOLDER_TRASH_ICON_DP.dp),
                                             )
                                         }
                                     }
+                                    Icon(
+                                        imageVector = ZyroIcons.ChevronRight,
+                                        contentDescription = null,
+                                        tint = ZyroTheme.colors.textTertiary,
+                                        modifier = Modifier.size(CHEVRON_ICON_DP.dp),
+                                    )
                                 }
                             },
                             onClick = { onSelectFolder(folder) },
                         )
                         if (index < folders.lastIndex) {
-                            ZyroDivider()
+                            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
                         }
                     }
                 }
@@ -209,13 +232,12 @@ private fun FolderVideosList(
 ) {
     LazyColumn(
         modifier = Modifier
-            .widthIn(max = 640.dp)
+            .widthIn(max = ZyroTheme.dimens.maxContentWidth)
             .fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = ZyroTheme.spacing.lg,
-            vertical = ZyroTheme.spacing.lg,
+            vertical = ZyroTheme.spacing.md,
         ),
-        verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
         if (videos.isEmpty()) {
             item(key = "empty_folder_videos") {
@@ -226,10 +248,17 @@ private fun FolderVideosList(
                 )
             }
         } else {
-            items(items = videos, key = { it.id }) { video ->
-                ZyroCard(onClick = { onPlayVideo(video) }) {
+            itemsIndexed(items = videos, key = { _, item -> item.id }) { index, video ->
+                Column {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ZyroTheme.shapes.lg)
+                            .clickable { onPlayVideo(video) }
+                            .padding(
+                                horizontal = ZyroTheme.spacing.sm,
+                                vertical = ZyroTheme.spacing.md,
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
                     ) {
@@ -239,7 +268,7 @@ private fun FolderVideosList(
                             durationMs = video.durationMs,
                             progressFraction = video.progressFraction,
                             thumbnailLoader = thumbnailLoader,
-                            modifier = Modifier.width(108.dp),
+                            modifier = Modifier.width(DETAIL_THUMBNAIL_WIDTH_DP.dp),
                         )
                         Column(
                             modifier = Modifier.weight(1f),
@@ -258,6 +287,12 @@ private fun FolderVideosList(
                                 color = ZyroTheme.colors.textSecondary,
                             )
                         }
+                    }
+                    if (index < videos.lastIndex) {
+                        ZyroDivider(
+                            color = ZyroTheme.colors.borderSubtle,
+                            modifier = Modifier.padding(start = DETAIL_DIVIDER_START_DP.dp),
+                        )
                     }
                 }
             }
