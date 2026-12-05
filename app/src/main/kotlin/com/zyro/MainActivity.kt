@@ -42,9 +42,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
             val darkTheme = shouldUseDarkTheme(uiState)
-            val dynamicColor = shouldUseDynamicColor(uiState)
 
             DisposableEffect(darkTheme) {
                 enableEdgeToEdge(
@@ -62,11 +60,14 @@ class MainActivity : ComponentActivity() {
 
             ZyroTheme(
                 darkTheme = darkTheme,
-                dynamicColor = dynamicColor,
+                dynamicColor = false,
+                languageCode = resolveLanguageCode(uiState),
             ) {
                 ZyroApp(
-                    playbackState = playbackState,
+                    playbackStateFlow = viewModel.playbackState,
+                    thumbnailLoader = viewModel.thumbnailLoader,
                     onTogglePlayPause = viewModel::toggleMiniPlayback,
+                    onSkipNext = viewModel::skipNextMiniPlayback,
                     shouldOpenPlayer = shouldOpenPlayer,
                     onPlayerOpened = { shouldOpenPlayer = false },
                     isInPipMode = isInPipMode,
@@ -162,7 +163,7 @@ private fun shouldUseDarkTheme(uiState: MainActivityUiState): Boolean = when (ui
     }
 }
 
-private fun shouldUseDynamicColor(uiState: MainActivityUiState): Boolean = when (uiState) {
-    MainActivityUiState.Loading -> false
-    is MainActivityUiState.Success -> uiState.appearanceConfig.dynamicColorEnabled
+private fun resolveLanguageCode(uiState: MainActivityUiState): String = when (uiState) {
+    MainActivityUiState.Loading -> "system"
+    is MainActivityUiState.Success -> uiState.languageCode
 }

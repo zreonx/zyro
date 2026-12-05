@@ -50,14 +50,18 @@ data class EqualizerPreferences(
 )
 
 /**
- * Visual picture enhancer presets.
+ * Visual picture enhancer presets inspired by XPlayer.
  */
-enum class VisualEnhancerPreset(val displayName: String) {
-    STANDARD("Standard"),
-    CINEMA("Cinema"),
-    VIVID("Vivid"),
-    NIGHT("Night"),
-    CUSTOM("Custom"),
+enum class VisualEnhancerPreset(val displayName: String, val previewColorArgb: Long) {
+    STANDARD("Original", 0xFF64748B),
+    VIVID("Vivid", 0xFFEC4899),
+    CINEMA("Cinema", 0xFF4D6BFF),
+    ANIME("Anime", 0xFF8B5CF6),
+    WARM("Warm", 0xFFF59E0B),
+    COOL("Cool", 0xFF06B6D4),
+    NIGHT("Night", 0xFFD97706),
+    MONOCHROME("B&W", 0xFF94A3B8),
+    CUSTOM("Custom", 0xFF22C55E),
 }
 
 /**
@@ -88,18 +92,39 @@ data class VisualEnhancerPreferences(
                 warmth = 0.0f,
                 nightModeEnabled = false,
             )
+            VisualEnhancerPreset.VIVID -> existing.copy(
+                preset = preset,
+                contrast = 1.22f,
+                saturation = 1.36f,
+                warmth = 0.04f,
+                nightModeEnabled = false,
+            )
             VisualEnhancerPreset.CINEMA -> existing.copy(
                 preset = preset,
-                contrast = 1.12f,
+                contrast = 1.14f,
                 saturation = 1.08f,
                 warmth = 0.10f,
                 nightModeEnabled = false,
             )
-            VisualEnhancerPreset.VIVID -> existing.copy(
+            VisualEnhancerPreset.ANIME -> existing.copy(
                 preset = preset,
-                contrast = 1.20f,
-                saturation = 1.32f,
-                warmth = 0.04f,
+                contrast = 1.18f,
+                saturation = 1.45f,
+                warmth = -0.02f,
+                nightModeEnabled = false,
+            )
+            VisualEnhancerPreset.WARM -> existing.copy(
+                preset = preset,
+                contrast = 1.06f,
+                saturation = 1.10f,
+                warmth = 0.24f,
+                nightModeEnabled = false,
+            )
+            VisualEnhancerPreset.COOL -> existing.copy(
+                preset = preset,
+                contrast = 1.08f,
+                saturation = 1.04f,
+                warmth = -0.22f,
                 nightModeEnabled = false,
             )
             VisualEnhancerPreset.NIGHT -> existing.copy(
@@ -108,6 +133,13 @@ data class VisualEnhancerPreferences(
                 saturation = 0.90f,
                 warmth = 0.30f,
                 nightModeEnabled = true,
+            )
+            VisualEnhancerPreset.MONOCHROME -> existing.copy(
+                preset = preset,
+                contrast = 1.16f,
+                saturation = 0.0f,
+                warmth = 0.0f,
+                nightModeEnabled = false,
             )
             VisualEnhancerPreset.CUSTOM -> existing.copy(preset = preset)
         }

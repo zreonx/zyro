@@ -1,6 +1,5 @@
 package com.zyro.feature.settings.presentation
 
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.component.ZyroBadge
 import com.zyro.core.designsystem.component.ZyroCard
@@ -34,7 +31,6 @@ import com.zyro.core.designsystem.component.ZyroIconBadge
 import com.zyro.core.designsystem.component.ZyroListRow
 import com.zyro.core.designsystem.component.ZyroSectionHeader
 import com.zyro.core.designsystem.component.ZyroSegmentedSelector
-import com.zyro.core.designsystem.component.ZyroSwitch
 import com.zyro.core.designsystem.component.ZyroTopBar
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
@@ -43,6 +39,7 @@ import com.zyro.feature.settings.presentation.components.GeneralSettingsSheet
 import com.zyro.feature.settings.presentation.components.GesturePreferencesSheet
 import com.zyro.feature.settings.presentation.components.PlayerPreferencesSheet
 import com.zyro.feature.settings.presentation.components.SettingsEqualizerSheet
+import com.zyro.feature.settings.presentation.components.SettingsPropertiesSheet
 import com.zyro.feature.settings.presentation.components.SettingsVisualEnhancerSheet
 import com.zyro.feature.settings.presentation.components.SubtitleStyleSheet
 import com.zyro.feature.settings.presentation.components.VaultPinSheet
@@ -52,7 +49,7 @@ private const val SETTINGS_ICON_SIZE_DP = 18
 private const val CHEVRON_ICON_SIZE_DP = 18
 private const val PERCENT_MULTIPLIER = 100
 private const val BASE_VOLUME_PERCENT = 100
-private const val APP_VERSION_NAME = "2.0.1"
+private const val APP_VERSION_NAME = "2.1.0"
 
 @Composable
 fun SettingsScreen(
@@ -62,7 +59,7 @@ fun SettingsScreen(
     onOpenSystemCast: () -> Unit = {},
     onOpenPlayer: () -> Unit = {},
 ) {
-    val isDynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val strings = ZyroTheme.strings
 
     Column(
         modifier = modifier
@@ -70,8 +67,8 @@ fun SettingsScreen(
             .background(ZyroTheme.colors.background),
     ) {
         ZyroTopBar(
-            title = "Settings",
-            subtitle = "Appearance, playback pro tools, vault, and general",
+            title = strings.settingsTitle,
+            subtitle = strings.settingsSubtitle,
         )
 
         if (uiState.isScanningLibrary) {
@@ -108,7 +105,6 @@ fun SettingsScreen(
                 item(key = "appearance_section") {
                     AppearanceSection(
                         uiState = uiState,
-                        isDynamicColorSupported = isDynamicColorSupported,
                         onEvent = onEvent,
                     )
                 }
@@ -133,6 +129,9 @@ fun SettingsScreen(
                         uiState = uiState,
                         onOpenGeneral = {
                             onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.GENERAL))
+                        },
+                        onOpenProperties = {
+                            onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.PROPERTIES))
                         },
                     )
                 }
@@ -178,13 +177,13 @@ private fun StatusBanner(
 @Composable
 private fun AppearanceSection(
     uiState: SettingsUiState,
-    isDynamicColorSupported: Boolean,
     onEvent: (SettingsUiEvent) -> Unit,
 ) {
+    val strings = ZyroTheme.strings
     Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
         ZyroSectionHeader(
-            title = "Appearance",
-            subtitle = "Theme mode and optional Android dynamic accent",
+            title = strings.appearance,
+            subtitle = strings.appearanceSubtitle,
         )
         ZyroCard(contentPadding = PaddingValues(0.dp)) {
             Column(
@@ -192,7 +191,7 @@ private fun AppearanceSection(
                 verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
             ) {
                 Text(
-                    text = "Theme",
+                    text = strings.theme,
                     style = ZyroTheme.typography.bodyLarge,
                     color = ZyroTheme.colors.textPrimary,
                 )
@@ -201,9 +200,9 @@ private fun AppearanceSection(
                     selectedOption = uiState.themeMode,
                     optionLabel = { mode ->
                         when (mode) {
-                            ThemeMode.SYSTEM -> "System"
-                            ThemeMode.LIGHT -> "Light"
-                            ThemeMode.DARK -> "Dark"
+                            ThemeMode.SYSTEM -> strings.themeSystem
+                            ThemeMode.LIGHT -> strings.themeLight
+                            ThemeMode.DARK -> strings.themeDark
                         }
                     },
                     onOptionSelected = { mode ->
@@ -211,34 +210,6 @@ private fun AppearanceSection(
                     },
                 )
             }
-            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
-            ZyroListRow(
-                title = "Dynamic Color",
-                subtitle = if (isDynamicColorSupported) {
-                    "Adapt accent color to system wallpaper (Android 12+)"
-                } else {
-                    "Requires Android 12 or newer"
-                },
-                leadingContent = {
-                    SettingsRowBadge(
-                        icon = ZyroIcons.Palette,
-                        iconTint = ZyroTheme.colors.accent,
-                        containerColor = ZyroTheme.colors.accentContainer,
-                    )
-                },
-                trailing = {
-                    ZyroSwitch(
-                        checked = uiState.dynamicColorEnabled && isDynamicColorSupported,
-                        onCheckedChange = { enabled ->
-                            onEvent(SettingsUiEvent.OnDynamicColorToggled(enabled))
-                        },
-                        enabled = isDynamicColorSupported,
-                        modifier = Modifier.semantics {
-                            contentDescription = "Toggle dynamic color"
-                        },
-                    )
-                },
-            )
         }
     }
 }
@@ -253,15 +224,16 @@ private fun PlaybackAndProSection(
     val visualPrefs = uiState.settings.visualEnhancer
     val gesturePrefs = uiState.settings.gestures
     val subtitlePrefs = uiState.settings.subtitles
+    val strings = ZyroTheme.strings
 
     Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
         ZyroSectionHeader(
-            title = "Player & Pro Features",
-            subtitle = "All-format decoder, audio DSP, picture enhancer, gestures, and subtitles",
+            title = strings.playerAndProFeatures,
+            subtitle = strings.playerAndProFeaturesSub,
         )
         ZyroCard(contentPadding = PaddingValues(0.dp)) {
             ZyroListRow(
-                title = "Player & Playback",
+                title = strings.playerAndPlayback,
                 subtitle = "${playerPrefs.decoderMode.displayName} • ${playerPrefs.defaultSpeed}x • " +
                     "${playerPrefs.seekStepSeconds}s skip",
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Play) },
@@ -270,7 +242,7 @@ private fun PlaybackAndProSection(
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
-                title = "Audio Equalizer & Boost",
+                title = strings.audioEqualizerAndBoost,
                 subtitle = if (eqPrefs.enabled) {
                     "${eqPrefs.preset.displayName} • ${BASE_VOLUME_PERCENT + eqPrefs.volumeBoostPercent}% volume"
                 } else {
@@ -282,9 +254,9 @@ private fun PlaybackAndProSection(
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
-                title = "Visual Enhancer",
+                title = strings.visualEnhancer,
                 subtitle = "${visualPrefs.preset.displayName}" +
-                    if (visualPrefs.nightModeEnabled) " • Night Vision" else "",
+                    if (visualPrefs.nightModeEnabled) " • ${strings.night}" else "",
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Sparkles) },
                 trailing = { Chevron() },
                 onClick = {
@@ -293,7 +265,7 @@ private fun PlaybackAndProSection(
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
-                title = "Gestures",
+                title = strings.gestures,
                 subtitle = if (gesturePrefs.gesturesEnabled) {
                     "Seek, brightness, volume, ${gesturePrefs.longPressBoostSpeed}x boost"
                 } else {
@@ -305,7 +277,7 @@ private fun PlaybackAndProSection(
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
-                title = "Subtitles",
+                title = strings.subtitles,
                 subtitle = "${subtitlePrefs.fontSizeSp.toInt()} sp • " +
                     "${(subtitlePrefs.backgroundAlpha * PERCENT_MULTIPLIER).toInt()}% box opacity",
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Subtitles) },
@@ -324,15 +296,16 @@ private fun LibraryAndVaultSection(
 ) {
     val hiddenCount = uiState.hiddenMedia.size
     val pinConfigured = uiState.settings.vault.isPinEnabled
+    val strings = ZyroTheme.strings
 
     Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
         ZyroSectionHeader(
-            title = "Library & Vault",
-            subtitle = "Private vault, wireless casting, media scanning, and cache",
+            title = strings.libraryAndVault,
+            subtitle = strings.libraryAndVaultSub,
         )
         ZyroCard(contentPadding = PaddingValues(0.dp)) {
             ZyroListRow(
-                title = "Private Vault",
+                title = strings.privateVault,
                 subtitle = "$hiddenCount hidden video(s) • " +
                     if (pinConfigured) "PIN locked" else "Set a 4-digit PIN",
                 leadingContent = {
@@ -347,23 +320,23 @@ private fun LibraryAndVaultSection(
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
-                title = "Cast & Wireless Display",
-                subtitle = "Smart View, Miracast & external display settings",
+                title = strings.castAndWirelessDisplay,
+                subtitle = strings.castAndWirelessDisplaySub,
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Cast) },
                 trailing = { Chevron() },
                 onClick = onOpenSystemCast,
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
-                title = "Rescan Media Library",
-                subtitle = "Refresh MediaStore & SAF folders now",
+                title = strings.rescanMediaLibrary,
+                subtitle = strings.rescanMediaLibrarySub,
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Refresh) },
                 onClick = { onEvent(SettingsUiEvent.OnRescanLibrary) },
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
-                title = "Clear Thumbnail Cache",
-                subtitle = "Evict cached video frame previews from memory and disk",
+                title = strings.clearThumbnailCache,
+                subtitle = strings.clearThumbnailCacheSub,
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Storage) },
                 onClick = { onEvent(SettingsUiEvent.OnClearThumbnailCache) },
             )
@@ -375,14 +348,16 @@ private fun LibraryAndVaultSection(
 private fun GeneralSection(
     uiState: SettingsUiState,
     onOpenGeneral: () -> Unit,
+    onOpenProperties: () -> Unit,
 ) {
     val general = uiState.settings.general
+    val strings = ZyroTheme.strings
     Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
-        ZyroSectionHeader(title = "General")
+        ZyroSectionHeader(title = strings.general)
         ZyroCard(contentPadding = PaddingValues(0.dp)) {
             ZyroListRow(
-                title = "General",
-                subtitle = "${general.language.displayName} • About, Version, FAQ, Privacy Policy & Legal",
+                title = strings.general,
+                subtitle = "${general.language.displayName} • ${strings.aboutZyro}, ${strings.faq}",
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Info) },
                 trailing = {
                     Row(
@@ -398,6 +373,14 @@ private fun GeneralSection(
                     }
                 },
                 onClick = onOpenGeneral,
+            )
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+            ZyroListRow(
+                title = strings.settingsProperties,
+                subtitle = strings.settingsPropertiesSub,
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.FileText) },
+                trailing = { Chevron() },
+                onClick = onOpenProperties,
             )
         }
         Spacer(modifier = Modifier.height(ZyroTheme.spacing.xs))
@@ -481,6 +464,11 @@ private fun SettingsActiveSheet(
             prefs = uiState.settings.general,
             versionName = APP_VERSION_NAME,
             onUpdate = { onEvent(SettingsUiEvent.OnUpdateGeneralPreferences(it)) },
+            onDismiss = { onEvent(SettingsUiEvent.OnDismissSheet) },
+        )
+        SettingsCategorySheet.PROPERTIES -> SettingsPropertiesSheet(
+            uiState = uiState,
+            versionName = APP_VERSION_NAME,
             onDismiss = { onEvent(SettingsUiEvent.OnDismissSheet) },
         )
         SettingsCategorySheet.NONE -> Unit

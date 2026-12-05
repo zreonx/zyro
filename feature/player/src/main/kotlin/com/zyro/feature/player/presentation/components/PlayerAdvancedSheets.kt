@@ -2,6 +2,7 @@ package com.zyro.feature.player.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
@@ -26,8 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zyro.core.common.playback.TimeFormatter
@@ -54,7 +58,7 @@ private const val SYNC_RANGE_MS = 5_000f
 private const val MIN_SUBTITLE_FONT_SP = 12f
 private const val MAX_SUBTITLE_FONT_SP = 32f
 private const val CHECK_ICON_SIZE_DP = 18
-private const val ACTION_ICON_SIZE_DP = 16
+private const val TILE_ICON_SIZE_DP = 20
 private const val PREVIEW_SURFACE_HEX = 0xFF10131C
 
 @Composable
@@ -65,7 +69,7 @@ fun AudioTrackSheet(
 ) {
     ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         ZyroSheetHeader(
-            title = "Audio Tracks",
+            title = ZyroTheme.strings.audioTracks,
             subtitle = if (tracks.isEmpty()) "No alternate tracks" else "${tracks.size} available",
         )
         ZyroDivider(color = ZyroTheme.colors.borderSubtle)
@@ -123,7 +127,7 @@ fun SubtitleSheet(
 ) {
     ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         ZyroSheetHeader(
-            title = "Subtitles",
+            title = ZyroTheme.strings.subtitles,
             trailing = {
                 ZyroSecondaryButton(onClick = onPickExternalSubtitle) {
                     Text(
@@ -288,44 +292,41 @@ fun MorePlaybackOptionsSheet(
     onRotateScreen: () -> Unit,
     onEnterPip: () -> Unit,
     onDismiss: () -> Unit,
+    onOpenProperties: () -> Unit = {},
 ) {
+    val strings = ZyroTheme.strings
     ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = ZyroTheme.spacing.sm),
+            contentPadding = PaddingValues(bottom = ZyroTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
         ) {
             item(key = "header") {
-                ZyroSheetHeader(
-                    title = "Playback Options",
-                    subtitle = "Display, sleep timer, A-B loop, and aspect ratio",
-                )
+                ZyroSheetHeader(title = strings.moreOptions)
                 ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             }
-            item(key = "audio_only") {
-                ZyroListRow(
-                    title = "Audio-Only Mode",
-                    subtitle = "Disable video track to save battery",
-                    leadingIcon = ZyroIcons.Headphones,
-                    trailing = {
-                        ZyroSwitch(
-                            checked = isAudioOnlyMode,
-                            onCheckedChange = onToggleAudioOnly,
-                        )
-                    },
+            item(key = "quick_tiles") {
+                QuickOptionTileGrid(
+                    isAudioOnlyMode = isAudioOnlyMode,
+                    audioOnlyLabel = strings.audioOnlyMode,
+                    rotateLabel = strings.rotate,
+                    pipLabel = strings.pip,
+                    propertiesLabel = strings.properties,
+                    onToggleAudioOnly = { onToggleAudioOnly(!isAudioOnlyMode) },
+                    onRotateScreen = onRotateScreen,
+                    onEnterPip = onEnterPip,
+                    onOpenProperties = onOpenProperties,
                 )
             }
             item(key = "decoder_mode") {
                 Column(
-                    modifier = Modifier.padding(
-                        horizontal = ZyroTheme.spacing.lg,
-                        vertical = ZyroTheme.spacing.sm,
-                    ),
+                    modifier = Modifier.padding(horizontal = ZyroTheme.spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
                 ) {
                     Text(
-                        text = "Decoder Engine",
-                        style = ZyroTheme.typography.bodyLarge,
-                        color = ZyroTheme.colors.textPrimary,
+                        text = strings.decoderEngine,
+                        style = ZyroTheme.typography.label,
+                        color = ZyroTheme.colors.textSecondary,
                     )
                     ZyroSegmentedSelector(
                         options = DecoderMode.entries,
@@ -335,75 +336,25 @@ fun MorePlaybackOptionsSheet(
                     )
                 }
             }
-            item(key = "rotate_pip") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = ZyroTheme.spacing.lg, vertical = ZyroTheme.spacing.sm),
-                    horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
-                ) {
-                    ZyroSecondaryButton(onClick = onRotateScreen, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = ZyroIcons.RotateScreen,
-                            contentDescription = null,
-                            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
-                        )
-                        Spacer(modifier = Modifier.width(ZyroTheme.spacing.sm))
-                        Text("Rotate", style = ZyroTheme.typography.label)
-                    }
-                    ZyroSecondaryButton(onClick = onEnterPip, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = ZyroIcons.Pip,
-                            contentDescription = null,
-                            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
-                        )
-                        Spacer(modifier = Modifier.width(ZyroTheme.spacing.sm))
-                        Text("PiP", style = ZyroTheme.typography.label)
-                    }
-                }
-            }
-            item(key = "ab_repeat") {
-                val labelA = abRepeat.pointAMs?.let { TimeFormatter.formatDuration(it) } ?: "--:--"
-                val labelB = abRepeat.pointBMs?.let { TimeFormatter.formatDuration(it) } ?: "--:--"
+            item(key = "aspect_ratio") {
                 Column(
-                    modifier = Modifier.padding(
-                        horizontal = ZyroTheme.spacing.lg,
-                        vertical = ZyroTheme.spacing.sm,
-                    ),
                     verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    Text(
+                        text = strings.aspectRatio,
+                        style = ZyroTheme.typography.label,
+                        color = ZyroTheme.colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = ZyroTheme.spacing.lg),
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = ZyroTheme.spacing.lg),
+                        horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
                     ) {
-                        Text(
-                            text = "A-B Repeat",
-                            style = ZyroTheme.typography.bodyLarge,
-                            color = ZyroTheme.colors.textPrimary,
-                        )
-                        Text(
-                            text = "$labelA → $labelB",
-                            style = ZyroTheme.typography.numeric,
-                            color = ZyroTheme.colors.textSecondary,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm)) {
-                        ZyroFilterPill(
-                            label = "Set A",
-                            selected = abRepeat.pointAMs != null,
-                            onClick = onSetPointA,
-                        )
-                        ZyroFilterPill(
-                            label = "Set B",
-                            selected = abRepeat.pointBMs != null,
-                            onClick = onSetPointB,
-                        )
-                        TextButton(onClick = onClearAbRepeat) {
-                            Text(
-                                text = "Clear",
-                                style = ZyroTheme.typography.label,
-                                color = ZyroTheme.colors.textSecondary,
+                        items(items = VideoAspectRatioMode.entries, key = { it.name }) { mode ->
+                            ZyroFilterPill(
+                                label = formatAspectRatioLabel(mode),
+                                selected = mode == aspectRatioMode,
+                                onClick = { onSelectAspectRatio(mode) },
                             )
                         }
                     }
@@ -412,23 +363,21 @@ fun MorePlaybackOptionsSheet(
             item(key = "sleep_timer") {
                 val timerText = sleepTimerRemainingMs?.let {
                     TimeFormatter.formatDuration(it)
-                } ?: "Off"
+                } ?: strings.off
                 Column(
-                    modifier = Modifier.padding(
-                        horizontal = ZyroTheme.spacing.lg,
-                        vertical = ZyroTheme.spacing.sm,
-                    ),
                     verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ZyroTheme.spacing.lg),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Sleep Timer",
-                            style = ZyroTheme.typography.bodyLarge,
-                            color = ZyroTheme.colors.textPrimary,
+                            text = strings.sleepTimer,
+                            style = ZyroTheme.typography.label,
+                            color = ZyroTheme.colors.textSecondary,
                         )
                         Text(
                             text = timerText,
@@ -440,16 +389,18 @@ fun MorePlaybackOptionsSheet(
                             },
                         )
                     }
-                    FlowRow(
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = ZyroTheme.spacing.lg),
                         horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
                     ) {
-                        ZyroFilterPill(
-                            label = "Off",
-                            selected = sleepTimerRemainingMs == null,
-                            onClick = { onSetSleepTimer(null) },
-                        )
-                        SLEEP_PRESETS_MINUTES.forEach { minutes ->
+                        item(key = "sleep_off") {
+                            ZyroFilterPill(
+                                label = strings.off,
+                                selected = sleepTimerRemainingMs == null,
+                                onClick = { onSetSleepTimer(null) },
+                            )
+                        }
+                        items(items = SLEEP_PRESETS_MINUTES, key = { it }) { minutes ->
                             ZyroFilterPill(
                                 label = "${minutes}m",
                                 selected = false,
@@ -459,48 +410,160 @@ fun MorePlaybackOptionsSheet(
                     }
                 }
             }
-            item(key = "aspect_header") {
-                ZyroDivider(color = ZyroTheme.colors.borderSubtle)
-                Text(
-                    text = "ASPECT RATIO",
-                    style = ZyroTheme.typography.overline,
-                    color = ZyroTheme.colors.textTertiary,
-                    modifier = Modifier.padding(
-                        horizontal = ZyroTheme.spacing.lg,
-                        vertical = ZyroTheme.spacing.md,
-                    ),
-                )
-            }
-            items(VideoAspectRatioMode.entries) { mode ->
-                ZyroListRow(
-                    title = formatAspectRatioLabel(mode),
-                    modifier = Modifier.background(
-                        if (mode == aspectRatioMode) ZyroTheme.colors.accentContainer else Color.Transparent,
-                    ),
-                    trailing = if (mode == aspectRatioMode) {
-                        {
-                            Icon(
-                                imageVector = ZyroIcons.Check,
-                                contentDescription = "Selected",
-                                tint = ZyroTheme.colors.accent,
-                                modifier = Modifier.size(CHECK_ICON_SIZE_DP.dp),
+            item(key = "ab_repeat") {
+                val labelA = abRepeat.pointAMs?.let { TimeFormatter.formatDuration(it) } ?: "--:--"
+                val labelB = abRepeat.pointBMs?.let { TimeFormatter.formatDuration(it) } ?: "--:--"
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ZyroTheme.spacing.lg),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(
+                            text = "A-B Repeat",
+                            style = ZyroTheme.typography.label,
+                            color = ZyroTheme.colors.textSecondary,
+                        )
+                        Text(
+                            text = "$labelA → $labelB",
+                            style = ZyroTheme.typography.numeric,
+                            color = ZyroTheme.colors.textPrimary,
+                        )
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs)) {
+                        ZyroFilterPill(
+                            label = "A",
+                            selected = abRepeat.pointAMs != null,
+                            onClick = onSetPointA,
+                        )
+                        ZyroFilterPill(
+                            label = "B",
+                            selected = abRepeat.pointBMs != null,
+                            onClick = onSetPointB,
+                        )
+                        TextButton(onClick = onClearAbRepeat) {
+                            Text(
+                                text = strings.clear,
+                                style = ZyroTheme.typography.label,
+                                color = ZyroTheme.colors.textSecondary,
                             )
                         }
-                    } else {
-                        null
-                    },
-                    onClick = { onSelectAspectRatio(mode) },
-                )
+                    }
+                }
             }
         }
     }
 }
 
+@Composable
+private fun QuickOptionTileGrid(
+    isAudioOnlyMode: Boolean,
+    audioOnlyLabel: String,
+    rotateLabel: String,
+    pipLabel: String,
+    propertiesLabel: String,
+    onToggleAudioOnly: () -> Unit,
+    onRotateScreen: () -> Unit,
+    onEnterPip: () -> Unit,
+    onOpenProperties: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = ZyroTheme.spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+        ) {
+            OptionActionTile(
+                icon = ZyroIcons.Headphones,
+                label = audioOnlyLabel,
+                active = isAudioOnlyMode,
+                onClick = onToggleAudioOnly,
+                modifier = Modifier.weight(1f),
+            )
+            OptionActionTile(
+                icon = ZyroIcons.RotateScreen,
+                label = rotateLabel,
+                active = false,
+                onClick = onRotateScreen,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+        ) {
+            OptionActionTile(
+                icon = ZyroIcons.Pip,
+                label = pipLabel,
+                active = false,
+                onClick = onEnterPip,
+                modifier = Modifier.weight(1f),
+            )
+            OptionActionTile(
+                icon = ZyroIcons.Info,
+                label = propertiesLabel,
+                active = false,
+                onClick = onOpenProperties,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OptionActionTile(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bgColor = if (active) ZyroTheme.colors.accentContainer else ZyroTheme.colors.surfaceSubtle
+    val borderColor = if (active) ZyroTheme.colors.accent else ZyroTheme.colors.borderSubtle
+    val tint = if (active) ZyroTheme.colors.accent else ZyroTheme.colors.textPrimary
+
+    Row(
+        modifier = modifier
+            .clip(ZyroTheme.shapes.md)
+            .background(bgColor)
+            .border(
+                width = ZyroTheme.dimens.borderHairline,
+                color = borderColor,
+                shape = ZyroTheme.shapes.md,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = ZyroTheme.spacing.md, vertical = ZyroTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(TILE_ICON_SIZE_DP.dp),
+        )
+        Spacer(modifier = Modifier.width(ZyroTheme.spacing.sm))
+        Text(
+            text = label,
+            style = ZyroTheme.typography.label,
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 private fun formatAspectRatioLabel(mode: VideoAspectRatioMode): String = when (mode) {
-    VideoAspectRatioMode.FIT -> "Fit Screen"
-    VideoAspectRatioMode.FILL -> "Fill Screen"
-    VideoAspectRatioMode.ZOOM -> "Crop to Fill"
-    VideoAspectRatioMode.RATIO_16_9 -> "16 : 9"
-    VideoAspectRatioMode.RATIO_4_3 -> "4 : 3"
+    VideoAspectRatioMode.FIT -> "Fit"
+    VideoAspectRatioMode.FILL -> "Fill"
+    VideoAspectRatioMode.ZOOM -> "Crop"
+    VideoAspectRatioMode.RATIO_16_9 -> "16:9"
+    VideoAspectRatioMode.RATIO_4_3 -> "4:3"
     VideoAspectRatioMode.ORIGINAL -> "Original"
 }

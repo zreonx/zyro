@@ -12,4 +12,5 @@ dependencies {
     implementation(projects.core.common)
     implementation(libs.androidx.core.ktx)
     api(libs.androidx.compose.foundation)
+    testImplementation(libs.junit)
 }

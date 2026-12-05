@@ -47,6 +47,7 @@ import com.zyro.domain.media.PlaylistSummary
 
 private const val PLAYLIST_BADGE_SIZE_DP = 42
 private const val ACTION_ICON_SIZE_DP = 18
+private const val COMPACT_ACTION_BUTTON_DP = 36
 private const val PLAY_BUTTON_ICON_DP = 16
 private const val DETAIL_THUMBNAIL_WIDTH_DP = 104
 private const val DETAIL_DIVIDER_START_DP = 124
@@ -60,6 +61,7 @@ fun PlaylistsScreen(
     modifier: Modifier = Modifier,
 ) {
     val activePlaylist = uiState.selectedPlaylist
+    val strings = ZyroTheme.strings
 
     Column(
         modifier = modifier
@@ -67,11 +69,11 @@ fun PlaylistsScreen(
             .background(ZyroTheme.colors.background),
     ) {
         ZyroTopBar(
-            title = activePlaylist?.name ?: "Playlists",
+            title = activePlaylist?.name ?: strings.playlistsTitle,
             subtitle = if (activePlaylist != null) {
-                "${activePlaylist.items.size} videos"
+                "${activePlaylist.items.size} ${strings.videosLabel}"
             } else {
-                "Offline collections"
+                strings.playlistsSubtitle
             },
             leadingContent = if (activePlaylist != null) {
                 {
@@ -102,7 +104,7 @@ fun PlaylistsScreen(
                             modifier = Modifier.size(PLAY_BUTTON_ICON_DP.dp),
                         )
                         Spacer(modifier = Modifier.width(ZyroTheme.spacing.xs))
-                        Text("Play All", style = ZyroTheme.typography.label)
+                        Text(strings.playAll, style = ZyroTheme.typography.label)
                     }
                 } else if (activePlaylist == null) {
                     IconButton(onClick = { onEvent(PlaylistsUiEvent.OnShowCreateDialog) }) {
@@ -139,9 +141,9 @@ fun PlaylistsScreen(
 
     if (uiState.isCreateDialogVisible) {
         PlaylistNameDialog(
-            title = "New Playlist",
+            title = strings.newPlaylist,
             initialName = "",
-            confirmLabel = "Create",
+            confirmLabel = strings.create,
             onConfirm = { name -> onEvent(PlaylistsUiEvent.OnCreatePlaylist(name)) },
             onDismiss = { onEvent(PlaylistsUiEvent.OnDismissCreateDialog) },
         )
@@ -149,9 +151,9 @@ fun PlaylistsScreen(
 
     uiState.renameTarget?.let { target ->
         PlaylistNameDialog(
-            title = "Rename Playlist",
+            title = strings.renamePlaylist,
             initialName = target.name,
-            confirmLabel = "Save",
+            confirmLabel = strings.save,
             onConfirm = { name -> onEvent(PlaylistsUiEvent.OnRenamePlaylist(target.id, name)) },
             onDismiss = { onEvent(PlaylistsUiEvent.OnDismissRenameDialog) },
         )
@@ -163,6 +165,7 @@ private fun PlaylistListContent(
     playlists: List<PlaylistSummary>,
     onEvent: (PlaylistsUiEvent) -> Unit,
 ) {
+    val videosLabel = ZyroTheme.strings.videosLabel
     LazyColumn(
         modifier = Modifier
             .widthIn(max = ZyroTheme.dimens.maxContentWidth)
@@ -175,11 +178,12 @@ private fun PlaylistListContent(
     ) {
         if (playlists.isEmpty()) {
             item(key = "empty_playlists", contentType = "empty_playlists") {
+                val strings = ZyroTheme.strings
                 ZyroEmptyState(
                     icon = ZyroIcons.Playlist,
-                    title = "No playlists yet",
-                    description = "Create an offline playlist to organize and queue local videos.",
-                    actionLabel = "Create Playlist",
+                    title = strings.noPlaylistsTitle,
+                    description = strings.noPlaylistsDesc,
+                    actionLabel = strings.createPlaylist,
                     onActionClick = { onEvent(PlaylistsUiEvent.OnShowCreateDialog) },
                 )
             }
@@ -192,7 +196,7 @@ private fun PlaylistListContent(
                 Column {
                     ZyroListRow(
                         title = playlist.name,
-                        subtitle = "${playlist.itemCount} videos",
+                        subtitle = "${playlist.itemCount} $videosLabel",
                         leadingContent = {
                             ZyroIconBadge(
                                 icon = ZyroIcons.Playlist,
@@ -207,6 +211,7 @@ private fun PlaylistListContent(
                                     onClick = {
                                         onEvent(PlaylistsUiEvent.OnShowRenameDialog(playlist))
                                     },
+                                    modifier = Modifier.size(COMPACT_ACTION_BUTTON_DP.dp),
                                 ) {
                                     Icon(
                                         imageVector = ZyroIcons.Edit,
@@ -219,6 +224,7 @@ private fun PlaylistListContent(
                                     onClick = {
                                         onEvent(PlaylistsUiEvent.OnDeletePlaylist(playlist.id))
                                     },
+                                    modifier = Modifier.size(COMPACT_ACTION_BUTTON_DP.dp),
                                 ) {
                                     Icon(
                                         imageVector = ZyroIcons.Trash,
@@ -264,10 +270,11 @@ private fun PlaylistDetailContent(
     ) {
         if (detail.items.isEmpty()) {
             item(key = "empty_detail", contentType = "empty_detail") {
+                val strings = ZyroTheme.strings
                 ZyroEmptyState(
                     icon = ZyroIcons.Playlist,
-                    title = "Playlist is empty",
-                    description = "Add videos from Home using media details or multi-selection.",
+                    title = strings.playlistEmpty,
+                    description = strings.playlistEmptyDesc,
                 )
             }
         } else {
@@ -416,7 +423,7 @@ private fun PlaylistNameDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "Cancel",
+                    text = ZyroTheme.strings.cancel,
                     style = ZyroTheme.typography.label,
                     color = ZyroTheme.colors.textSecondary,
                 )

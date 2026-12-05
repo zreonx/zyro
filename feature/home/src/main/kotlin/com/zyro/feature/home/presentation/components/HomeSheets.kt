@@ -48,6 +48,7 @@ fun HomeSortSheet(
     onDismiss: () -> Unit,
 ) {
     var selectedOrder by remember(currentOrder) { mutableStateOf(currentOrder) }
+    val strings = ZyroTheme.strings
 
     ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -55,14 +56,14 @@ fun HomeSortSheet(
             verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
         ) {
             ZyroSheetHeader(
-                title = "Sort Videos",
-                subtitle = "Choose ordering and field",
+                title = strings.sortVideos,
+                subtitle = strings.sortVideosSub,
             )
             ZyroSegmentedSelector(
                 options = SortOrder.entries,
                 selectedOption = selectedOrder,
                 optionLabel = { order ->
-                    if (order == SortOrder.ASCENDING) "Ascending" else "Descending"
+                    if (order == SortOrder.ASCENDING) strings.ascending else strings.descending
                 },
                 onOptionSelected = { selectedOrder = it },
                 modifier = Modifier.padding(horizontal = ZyroTheme.spacing.xl),
@@ -70,10 +71,10 @@ fun HomeSortSheet(
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             VideoSortField.entries.forEach { field ->
                 val label = when (field) {
-                    VideoSortField.TITLE -> "Title"
-                    VideoSortField.DATE_ADDED -> "Date Added"
-                    VideoSortField.DURATION -> "Duration"
-                    VideoSortField.SIZE -> "File Size"
+                    VideoSortField.TITLE -> strings.sortTitle
+                    VideoSortField.DATE_ADDED -> strings.sortDateAdded
+                    VideoSortField.DURATION -> strings.sortDuration
+                    VideoSortField.SIZE -> strings.sortSize
                 }
                 val isSelected = field == currentField
                 ZyroListRow(
@@ -107,15 +108,16 @@ fun HomeHistorySheet(
     onClearHistory: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val strings = ZyroTheme.strings
     ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         ZyroSheetHeader(
-            title = "Recently Played",
-            subtitle = if (history.isEmpty()) "No history" else "${history.size} item(s)",
+            title = strings.recentlyPlayed,
+            subtitle = if (history.isEmpty()) strings.noHistory else "${history.size}",
             trailing = if (history.isNotEmpty()) {
                 {
                     TextButton(onClick = onClearHistory) {
                         Text(
-                            text = "Clear",
+                            text = strings.clear,
                             style = ZyroTheme.typography.label,
                             color = ZyroTheme.colors.error,
                         )
@@ -128,7 +130,7 @@ fun HomeHistorySheet(
         ZyroDivider(color = ZyroTheme.colors.borderSubtle)
         if (history.isEmpty()) {
             Text(
-                text = "No playback history recorded yet.",
+                text = strings.noHistoryRecorded,
                 style = ZyroTheme.typography.body,
                 color = ZyroTheme.colors.textSecondary,
                 modifier = Modifier.padding(ZyroTheme.spacing.xl),
@@ -163,6 +165,7 @@ fun HomeMediaDetailsSheet(
         "Unknown"
     }
 
+    val strings = ZyroTheme.strings
     ZyroModalBottomSheet(onDismissRequest = onDismiss) {
         ZyroSheetHeader(
             title = video.displayName,
@@ -170,7 +173,7 @@ fun HomeMediaDetailsSheet(
         )
         ZyroDivider(color = ZyroTheme.colors.borderSubtle)
         ZyroListRow(
-            title = "Duration",
+            title = strings.sortDuration,
             subtitle = TimeFormatter.formatDuration(video.durationMs),
         )
         ZyroListRow(
@@ -178,28 +181,28 @@ fun HomeMediaDetailsSheet(
             subtitle = "$resolution • ${video.mimeType ?: "video"}",
         )
         ZyroListRow(
-            title = "Size",
+            title = strings.sortSize,
             subtitle = FileSizeFormatter.formatBytes(video.sizeBytes),
         )
         ZyroDivider(color = ZyroTheme.colors.borderSubtle)
         ZyroListRow(
-            title = "Play Now",
+            title = strings.playNow,
             leadingIcon = ZyroIcons.Play,
             onClick = onPlay,
         )
         ZyroListRow(
-            title = if (video.isFavorite) "Remove from Favorites" else "Add to Favorites",
+            title = if (video.isFavorite) strings.removeFromFavorites else strings.addToFavorites,
             leadingIcon = if (video.isFavorite) ZyroIcons.HeartFilled else ZyroIcons.Heart,
             onClick = onToggleFavorite,
         )
         ZyroListRow(
-            title = "Add to Playlist",
+            title = strings.addToPlaylist,
             leadingIcon = ZyroIcons.Playlist,
             onClick = onAddToPlaylist,
         )
         ZyroListRow(
-            title = "Move to Private Vault",
-            subtitle = "Hides from library inside PIN-protected vault",
+            title = strings.moveToPrivateVault,
+            subtitle = strings.moveToPrivateVaultSub,
             leadingIcon = ZyroIcons.Vault,
             onClick = onHide,
         )

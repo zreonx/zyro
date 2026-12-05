@@ -29,10 +29,13 @@ import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.core.model.AppLanguage
 import com.zyro.core.model.GeneralPreferences
+import com.zyro.feature.settings.presentation.SettingsUiState
 
 private const val ABOUT_BRAND_SIZE_DP = 40
 private const val CHECK_ICON_SIZE_DP = 18
 private const val CHEVRON_ICON_SIZE_DP = 18
+private const val PERCENT_MULTIPLIER = 100
+private const val BASE_VOLUME_PERCENT = 100
 
 private enum class GeneralSubPage {
     MAIN,
@@ -126,15 +129,16 @@ private fun GeneralMainContent(
     onToggleShowHistory: (Boolean) -> Unit,
     onNavigate: (GeneralSubPage) -> Unit,
 ) {
+    val strings = ZyroTheme.strings
     ZyroSheetHeader(
-        title = "General",
-        subtitle = "Language, history, about, FAQ, privacy policy & legal",
+        title = strings.general,
+        subtitle = "${strings.language}, ${strings.aboutZyro}, ${strings.faq}",
     )
     ZyroDivider(color = ZyroTheme.colors.borderSubtle)
     LazyColumn(contentPadding = PaddingValues(vertical = ZyroTheme.spacing.xs)) {
         item(key = "language") {
             ZyroListRow(
-                title = "Language",
+                title = strings.language,
                 subtitle = prefs.language.displayName,
                 leadingIcon = ZyroIcons.Globe,
                 trailing = { GeneralChevron() },
@@ -144,8 +148,8 @@ private fun GeneralMainContent(
         }
         item(key = "show_history") {
             ZyroListRow(
-                title = "Show History",
-                subtitle = "Display Continue Watching & Recently Played on Home",
+                title = strings.showHistory,
+                subtitle = strings.showHistorySub,
                 leadingIcon = ZyroIcons.History,
                 trailing = {
                     ZyroSwitch(
@@ -158,7 +162,7 @@ private fun GeneralMainContent(
         }
         item(key = "about_version") {
             ZyroListRow(
-                title = "About ZYRO",
+                title = strings.aboutZyro,
                 subtitle = "Play Without Limits. • Offline All-Format Player",
                 leadingContent = {
                     ZyroBrandMark(size = ABOUT_BRAND_SIZE_DP.dp)
@@ -175,7 +179,7 @@ private fun GeneralMainContent(
         }
         item(key = "faq") {
             ZyroListRow(
-                title = "FAQ",
+                title = strings.faq,
                 subtitle = "Formats, decoders, Private Vault, and casting help",
                 leadingIcon = ZyroIcons.HelpCircle,
                 trailing = { GeneralChevron() },
@@ -185,7 +189,7 @@ private fun GeneralMainContent(
         }
         item(key = "privacy_policy") {
             ZyroListRow(
-                title = "Privacy Policy",
+                title = strings.privacyPolicy,
                 subtitle = "Zero INTERNET permission & local-only storage",
                 leadingIcon = ZyroIcons.Shield,
                 trailing = { GeneralChevron() },
@@ -195,7 +199,7 @@ private fun GeneralMainContent(
         }
         item(key = "legal") {
             ZyroListRow(
-                title = "Legal & Open Source",
+                title = strings.legalAndOpenSource,
                 subtitle = "Licenses and third-party notices",
                 leadingIcon = ZyroIcons.FileText,
                 trailing = { GeneralChevron() },
@@ -211,7 +215,8 @@ private fun GeneralLanguageContent(
     onSelect: (AppLanguage) -> Unit,
     onBack: () -> Unit,
 ) {
-    SubPageHeader(title = "Language", onBack = onBack)
+    val strings = ZyroTheme.strings
+    SubPageHeader(title = strings.language, onBack = onBack)
     ZyroDivider(color = ZyroTheme.colors.borderSubtle)
     LazyColumn(contentPadding = PaddingValues(vertical = ZyroTheme.spacing.xs)) {
         items(items = AppLanguage.entries, key = { it.name }) { lang ->
@@ -315,3 +320,92 @@ private fun GeneralChevron() {
         modifier = Modifier.size(CHEVRON_ICON_SIZE_DP.dp),
     )
 }
+
+/**
+ * Full read-only snapshot of ZYRO engine, playback, audio/video enhancer, gesture, and vault properties.
+ */
+@Composable
+fun SettingsPropertiesSheet(
+    uiState: SettingsUiState,
+    versionName: String,
+    onDismiss: () -> Unit,
+) {
+    val settings = uiState.settings
+    val player = settings.player
+    val eq = settings.equalizer
+    val visual = settings.visualEnhancer
+    val gestures = settings.gestures
+    val subs = settings.subtitles
+    val vaultStatus = if (settings.vault.isPinEnabled) "PIN Protected" else "PIN Not Set"
+
+    val strings = ZyroTheme.strings
+    ZyroModalBottomSheet(onDismissRequest = onDismiss) {
+        ZyroSheetHeader(
+            title = strings.settingsProperties,
+            subtitle = "ZYRO v$versionName • Offline Pro Configuration",
+        )
+        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+        LazyColumn(contentPadding = PaddingValues(bottom = ZyroTheme.spacing.sm)) {
+            item(key = "engine") {
+                SettingsPropertyItem("App Version", "v$versionName")
+                SettingsPropertyItem("Decoder Engine", player.decoderMode.displayName)
+                SettingsPropertyItem("All-Format Codecs", "NextLib FFmpeg + Media3 ExoPlayer")
+                SettingsPropertyItem("Offline Guarantee", "Zero INTERNET • Zero MANAGE_EXTERNAL_STORAGE")
+            }
+            item(key = "playback") {
+                ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+                SettingsPropertyItem(
+                    label = "Default Speed & Seek",
+                    value = "${player.defaultSpeed}x • ${player.seekStepSeconds}s step",
+                )
+                SettingsPropertyItem("Default Aspect Ratio", player.defaultAspectRatio.name)
+                SettingsPropertyItem(
+                    label = "Playback Toggles",
+                    value = "Resume: ${yesNo(player.resumePlaybackEnabled)} • " +
+                        "BG Play: ${yesNo(player.backgroundPlaybackDefault)}",
+                )
+            }
+            item(key = "pro") {
+                ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+                SettingsPropertyItem(
+                    label = "Equalizer & Sound",
+                    value = "${onOff(eq.enabled)} • ${eq.preset.displayName} • " +
+                        "Gain ${BASE_VOLUME_PERCENT + eq.volumeBoostPercent}%",
+                )
+                SettingsPropertyItem(
+                    label = "Visual Enhancer",
+                    value = "${visual.preset.displayName} • " +
+                        "Night: ${onOff(visual.nightModeEnabled)} • Mirror: ${onOff(visual.mirrorHorizontal)}",
+                )
+            }
+            item(key = "gestures_subs") {
+                ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+                SettingsPropertyItem(
+                    label = "Gestures",
+                    value = "${onOff(gestures.gesturesEnabled)} • " +
+                        "Boost ${gestures.longPressBoostSpeed}x • Zoom: ${onOff(gestures.pinchZoomEnabled)}",
+                )
+                SettingsPropertyItem(
+                    label = "Subtitles",
+                    value = "${subs.fontSizeSp.toInt()} sp • " +
+                        "${(subs.backgroundAlpha * PERCENT_MULTIPLIER).toInt()}% box opacity",
+                )
+            }
+            item(key = "library_general") {
+                ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+                SettingsPropertyItem("Language", settings.general.language.displayName)
+                SettingsPropertyItem("Show History", onOff(settings.general.showHistory))
+                SettingsPropertyItem("Private Vault", "$vaultStatus • ${uiState.hiddenMedia.size} hidden video(s)")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsPropertyItem(label: String, value: String) {
+    ZyroListRow(title = label, subtitle = value)
+}
+
+private fun yesNo(enabled: Boolean): String = if (enabled) "Yes" else "No"
+
+private fun onOff(enabled: Boolean): String = if (enabled) "On" else "Off"

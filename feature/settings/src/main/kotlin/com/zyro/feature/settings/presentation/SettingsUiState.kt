@@ -14,6 +14,7 @@ enum class SettingsCategorySheet {
     SUBTITLES,
     VAULT,
     GENERAL,
+    PROPERTIES,
 }
 
 /**

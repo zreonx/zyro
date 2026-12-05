@@ -5,6 +5,19 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import com.zyro.playback.api.PlaybackMediaItem
 import com.zyro.playback.api.RepeatMode
+import java.util.Locale
+
+private val SNIFFABLE_CONTAINERS = setOf(
+    "video/x-matroska",
+    "application/x-matroska",
+    "video/mkv",
+    "application/mkv",
+    "application/octet-stream",
+    "application/vnd.rn-realmedia",
+    "application/ogg",
+    "video/*",
+    "*/*",
+)
 
 /**
  * Bidirectional mapper between ZYRO's domain playback models and Media3 types.
@@ -18,12 +31,14 @@ object Media3MediaItemMapper {
             .setArtist("ZYRO")
             .build()
 
+        val resolvedMimeType = sanitizeMimeType(item.mimeType)
+
         return MediaItem.Builder()
             .setMediaId(item.id)
             .setUri(item.uri)
             .apply {
-                if (!item.mimeType.isNullOrBlank()) {
-                    setMimeType(item.mimeType)
+                if (resolvedMimeType != null) {
+                    setMimeType(resolvedMimeType)
                 }
             }
             .setMediaMetadata(metadata)
@@ -57,5 +72,14 @@ object Media3MediaItemMapper {
         Player.REPEAT_MODE_ONE -> RepeatMode.ONE
         Player.REPEAT_MODE_ALL -> RepeatMode.ALL
         else -> RepeatMode.OFF
+    }
+
+    internal fun sanitizeMimeType(rawMimeType: String?): String? {
+        val normalized = rawMimeType?.trim()?.lowercase(Locale.US)?.takeIf { it.isNotBlank() }
+        return if (normalized == null || normalized in SNIFFABLE_CONTAINERS) {
+            null
+        } else {
+            normalized
+        }
     }
 }

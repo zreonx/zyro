@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class Media3MediaItemMapperTest {
@@ -52,5 +53,13 @@ class Media3MediaItemMapperTest {
         assertEquals(RepeatMode.OFF, Media3MediaItemMapper.toDomainRepeatMode(Player.REPEAT_MODE_OFF))
         assertEquals(RepeatMode.ONE, Media3MediaItemMapper.toDomainRepeatMode(Player.REPEAT_MODE_ONE))
         assertEquals(RepeatMode.ALL, Media3MediaItemMapper.toDomainRepeatMode(Player.REPEAT_MODE_ALL))
+    }
+
+    @Test
+    fun omitsAmbiguousMatroskaAndWildcardMimeTypesForExtractorSniffing() {
+        assertNull(Media3MediaItemMapper.sanitizeMimeType("video/x-matroska"))
+        assertNull(Media3MediaItemMapper.sanitizeMimeType("application/x-matroska"))
+        assertNull(Media3MediaItemMapper.sanitizeMimeType("application/octet-stream"))
+        assertEquals("video/mp4", Media3MediaItemMapper.sanitizeMimeType("VIDEO/MP4"))
     }
 }

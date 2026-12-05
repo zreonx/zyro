@@ -45,8 +45,9 @@ import com.zyro.domain.media.VideoMedia
 private const val FOLDER_BADGE_SIZE_DP = 42
 private const val FOLDER_TRASH_ICON_DP = 18
 private const val CHEVRON_ICON_DP = 18
-private const val DETAIL_THUMBNAIL_WIDTH_DP = 120
-private const val DETAIL_DIVIDER_START_DP = 140
+private const val DETAIL_THUMBNAIL_WIDTH_DP = 112
+private const val DETAIL_DIVIDER_START_DP = 132
+private const val COMPACT_ACTION_BUTTON_DP = 36
 
 @Composable
 fun FoldersScreen(
@@ -58,6 +59,7 @@ fun FoldersScreen(
     modifier: Modifier = Modifier,
 ) {
     val activeFolder = uiState.selectedFolder
+    val strings = ZyroTheme.strings
 
     Column(
         modifier = modifier
@@ -65,11 +67,11 @@ fun FoldersScreen(
             .background(ZyroTheme.colors.background),
     ) {
         ZyroTopBar(
-            title = activeFolder?.name ?: "Folders",
+            title = activeFolder?.name ?: strings.foldersTitle,
             subtitle = if (activeFolder != null) {
-                "${uiState.folderVideos.size} videos"
+                "${uiState.folderVideos.size} ${strings.videosLabel}"
             } else {
-                "Local & SAF directories"
+                strings.foldersSubtitle
             },
             leadingContent = if (activeFolder != null) {
                 {
@@ -142,6 +144,7 @@ private fun FoldersListContent(
     onRemoveSafFolder: (String) -> Unit,
     onAddSafFolder: () -> Unit,
 ) {
+    val videosLabel = ZyroTheme.strings.videosLabel
     LazyColumn(
         modifier = Modifier
             .widthIn(max = ZyroTheme.dimens.maxContentWidth)
@@ -154,12 +157,12 @@ private fun FoldersListContent(
     ) {
         if (folders.isEmpty()) {
             item(key = "empty_folders", contentType = "empty_folders") {
+                val strings = ZyroTheme.strings
                 ZyroEmptyState(
                     icon = ZyroIcons.Folder,
-                    title = "No video folders indexed",
-                    description = "Add a directory via Storage Access Framework or grant video " +
-                        "storage access from Home to browse folders.",
-                    actionLabel = "Add Folder (SAF)",
+                    title = strings.noFoldersTitle,
+                    description = strings.noFoldersDesc,
+                    actionLabel = strings.addFolderSaf,
                     onActionClick = onAddSafFolder,
                 )
             }
@@ -170,8 +173,8 @@ private fun FoldersListContent(
                 contentType = { _, _ -> "folder_row" },
             ) { index, folder ->
                 val isSaf = folder.sourceType == MediaSourceType.SAF
-                val subtitle = remember(folder.itemCount, folder.totalDurationMs) {
-                    "${folder.itemCount} videos • ${TimeFormatter.formatDuration(folder.totalDurationMs)}"
+                val subtitle = remember(folder.itemCount, folder.totalDurationMs, videosLabel) {
+                    "${folder.itemCount} $videosLabel • ${TimeFormatter.formatDuration(folder.totalDurationMs)}"
                 }
                 Column {
                     ZyroListRow(
@@ -200,7 +203,10 @@ private fun FoldersListContent(
                             ) {
                                 if (isSaf) {
                                     ZyroBadge(text = "SAF")
-                                    IconButton(onClick = { onRemoveSafFolder(folder.id) }) {
+                                    IconButton(
+                                        onClick = { onRemoveSafFolder(folder.id) },
+                                        modifier = Modifier.size(COMPACT_ACTION_BUTTON_DP.dp),
+                                    ) {
                                         Icon(
                                             imageVector = ZyroIcons.Trash,
                                             contentDescription = "Remove SAF folder",
@@ -245,10 +251,11 @@ private fun FolderVideosList(
     ) {
         if (videos.isEmpty()) {
             item(key = "empty_folder_videos", contentType = "empty_folder_videos") {
+                val strings = ZyroTheme.strings
                 ZyroEmptyState(
                     icon = ZyroIcons.FolderOpen,
-                    title = "No visible videos in folder",
-                    description = "This folder currently has no accessible or unhidden videos.",
+                    title = strings.noVisibleFolderVideos,
+                    description = strings.noVisibleFolderVideosDesc,
                 )
             }
         } else {

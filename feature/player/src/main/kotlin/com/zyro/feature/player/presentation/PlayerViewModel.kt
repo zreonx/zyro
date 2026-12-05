@@ -285,7 +285,7 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             updatePlayerPreferences { it.copy(decoderMode = mode) }
         }
-        showHud(PlayerHudFeedback.Message("Decoder: ${mode.displayName} (next session)"), autoClear = true)
+        showHud(PlayerHudFeedback.Message("Decoder: ${mode.displayName}"), autoClear = true)
         resetAutoHideIfVisible()
     }
 

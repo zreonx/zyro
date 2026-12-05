@@ -32,8 +32,11 @@ import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.domain.media.VideoMedia
 
-private const val CONTINUE_CARD_WIDTH_DP = 208
-private const val LIST_THUMBNAIL_WIDTH_DP = 124
+private const val CONTINUE_CARD_WIDTH_DP = 200
+private const val LIST_THUMBNAIL_WIDTH_DP = 112
+private const val ROW_HORIZONTAL_PADDING_DP = 4
+private const val LIST_ACTION_BUTTON_SIZE_DP = 36
+private const val LIST_ACTION_ICON_SIZE_DP = 18
 private const val SELECTION_INDICATOR_SIZE_DP = 22
 private const val SELECTION_CHECK_SIZE_DP = 13
 private const val GRID_MORE_BUTTON_SIZE_DP = 32
@@ -97,8 +100,15 @@ fun HomeVideoListItem(
     modifier: Modifier = Modifier,
 ) {
     val bgColor = if (isSelected) ZyroTheme.colors.accentContainer else Color.Transparent
-    val metadataText = remember(video.folderName, video.sizeBytes) {
-        "${video.folderName} • ${FileSizeFormatter.formatBytes(video.sizeBytes)}"
+    val metadataText = remember(
+        video.folderName,
+        video.displayName,
+        video.mimeType,
+        video.width,
+        video.height,
+        video.sizeBytes,
+    ) {
+        buildVideoMetadataLine(video)
     }
 
     Row(
@@ -122,8 +132,8 @@ fun HomeVideoListItem(
                 onLongClick = onLongClick,
             )
             .padding(
-                horizontal = ZyroTheme.spacing.sm,
-                vertical = ZyroTheme.spacing.md,
+                horizontal = ROW_HORIZONTAL_PADDING_DP.dp,
+                vertical = ZyroTheme.spacing.sm,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
@@ -159,7 +169,10 @@ fun HomeVideoListItem(
             SelectionIndicator(selected = isSelected)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onToggleFavorite) {
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.size(LIST_ACTION_BUTTON_SIZE_DP.dp),
+                ) {
                     Icon(
                         imageVector = if (video.isFavorite) ZyroIcons.HeartFilled else ZyroIcons.Heart,
                         contentDescription = if (video.isFavorite) "Remove favorite" else "Favorite",
@@ -168,15 +181,18 @@ fun HomeVideoListItem(
                         } else {
                             ZyroTheme.colors.textTertiary
                         },
-                        modifier = Modifier.size(ZyroTheme.dimens.iconMd),
+                        modifier = Modifier.size(LIST_ACTION_ICON_SIZE_DP.dp),
                     )
                 }
-                IconButton(onClick = onOpenDetails) {
+                IconButton(
+                    onClick = onOpenDetails,
+                    modifier = Modifier.size(LIST_ACTION_BUTTON_SIZE_DP.dp),
+                ) {
                     Icon(
                         imageVector = ZyroIcons.MoreVert,
                         contentDescription = "Media details",
                         tint = ZyroTheme.colors.textSecondary,
-                        modifier = Modifier.size(ZyroTheme.dimens.iconMd),
+                        modifier = Modifier.size(LIST_ACTION_ICON_SIZE_DP.dp),
                     )
                 }
             }
@@ -197,8 +213,15 @@ fun HomeVideoGridItem(
 ) {
     val borderColor = if (isSelected) ZyroTheme.colors.accent else ZyroTheme.colors.borderSubtle
     val bgColor = if (isSelected) ZyroTheme.colors.accentContainer else ZyroTheme.colors.surface
-    val metadataText = remember(video.folderName, video.sizeBytes) {
-        "${video.folderName} • ${FileSizeFormatter.formatBytes(video.sizeBytes)}"
+    val metadataText = remember(
+        video.folderName,
+        video.displayName,
+        video.mimeType,
+        video.width,
+        video.height,
+        video.sizeBytes,
+    ) {
+        buildVideoMetadataLine(video)
     }
 
     Column(
@@ -292,4 +315,38 @@ private fun SelectionIndicator(selected: Boolean) {
             )
         }
     }
+}
+
+private const val UHD_MIN_WIDTH = 3840
+private const val UHD_MIN_HEIGHT = 2160
+private const val FHD_MIN_WIDTH = 1920
+private const val FHD_MIN_HEIGHT = 1080
+private const val HD_MIN_WIDTH = 1280
+private const val HD_MIN_HEIGHT = 720
+private const val MAX_FORMAT_EXT_LEN = 5
+
+private fun buildVideoMetadataLine(video: VideoMedia): String {
+    val parts = mutableListOf(video.folderName)
+    resolveFormatTag(video)?.let { parts += it }
+    resolveQualityTag(video.width, video.height)?.let { parts += it }
+    parts += FileSizeFormatter.formatBytes(video.sizeBytes)
+    return parts.joinToString(" • ")
+}
+
+private fun resolveFormatTag(video: VideoMedia): String? {
+    val ext = video.displayName.substringAfterLast('.', "").uppercase()
+    if (ext.isNotBlank() && ext.length <= MAX_FORMAT_EXT_LEN) return ext
+    val mimeSub = video.mimeType?.substringAfterLast('/')?.uppercase() ?: return null
+    return when {
+        "MATROSKA" in mimeSub -> "MKV"
+        mimeSub.length <= MAX_FORMAT_EXT_LEN -> mimeSub
+        else -> null
+    }
+}
+
+private fun resolveQualityTag(width: Int, height: Int): String? = when {
+    width >= UHD_MIN_WIDTH || height >= UHD_MIN_HEIGHT -> "4K"
+    width >= FHD_MIN_WIDTH || height >= FHD_MIN_HEIGHT -> "FHD"
+    width >= HD_MIN_WIDTH || height >= HD_MIN_HEIGHT -> "HD"
+    else -> null
 }

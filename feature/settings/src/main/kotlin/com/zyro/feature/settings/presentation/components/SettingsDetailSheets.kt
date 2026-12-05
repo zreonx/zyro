@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -377,111 +379,151 @@ fun SettingsEqualizerSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsVisualEnhancerSheet(
     prefs: VisualEnhancerPreferences,
     onUpdate: ((VisualEnhancerPreferences) -> VisualEnhancerPreferences) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val presets = VisualEnhancerPreset.entries.filter { it != VisualEnhancerPreset.CUSTOM }
     ZyroModalBottomSheet(onDismissRequest = onDismiss) {
-        ZyroSheetHeader(
-            title = "Visual Enhancer",
-            subtitle = "Picture clarity, cinema saturation, and night eye care",
-            trailing = {
-                TextButton(onClick = { onUpdate { VisualEnhancerPreferences() } }) {
-                    Text("Reset", style = ZyroTheme.typography.label)
-                }
-            },
-        )
-        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
-        FlowRow(
-            modifier = Modifier.padding(
-                horizontal = ZyroTheme.spacing.lg,
-                vertical = ZyroTheme.spacing.sm,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = ZyroTheme.spacing.sm),
         ) {
-            VisualEnhancerPreset.entries.filter { it != VisualEnhancerPreset.CUSTOM }.forEach { preset ->
-                ZyroFilterPill(
-                    label = preset.displayName,
-                    selected = prefs.preset == preset,
-                    onClick = {
-                        onUpdate { VisualEnhancerPreferences.fromPreset(preset, it) }
+            item(key = "header") {
+                ZyroSheetHeader(
+                    title = "Visual Enhancer",
+                    subtitle = "Preset color filters, eye-care night vision, and mirror",
+                    trailing = {
+                        TextButton(onClick = { onUpdate { VisualEnhancerPreferences() } }) {
+                            Text("Original", style = ZyroTheme.typography.label)
+                        }
+                    },
+                )
+                ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+            }
+            item(key = "presets") {
+                LazyRow(
+                    contentPadding = PaddingValues(
+                        horizontal = ZyroTheme.spacing.lg,
+                        vertical = ZyroTheme.spacing.md,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+                ) {
+                    items(items = presets, key = { it.name }) { preset ->
+                        val selected = prefs.preset == preset
+                        Row(
+                            modifier = Modifier
+                                .clip(ZyroTheme.shapes.full)
+                                .background(
+                                    if (selected) {
+                                        ZyroTheme.colors.accentContainer
+                                    } else {
+                                        ZyroTheme.colors.surfaceSubtle
+                                    },
+                                )
+                                .border(
+                                    width = ZyroTheme.dimens.borderHairline,
+                                    color = if (selected) ZyroTheme.colors.accent else ZyroTheme.colors.border,
+                                    shape = ZyroTheme.shapes.full,
+                                )
+                                .clickable {
+                                    onUpdate { VisualEnhancerPreferences.fromPreset(preset, it) }
+                                }
+                                .padding(horizontal = ZyroTheme.spacing.md, vertical = ZyroTheme.spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(ZyroTheme.spacing.sm)
+                                    .clip(CircleShape)
+                                    .background(Color(preset.previewColorArgb)),
+                            )
+                            Text(
+                                text = preset.displayName,
+                                style = ZyroTheme.typography.label,
+                                color = if (selected) ZyroTheme.colors.accent else ZyroTheme.colors.textPrimary,
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "toggles") {
+                ZyroListRow(
+                    title = "Night Vision Comfort",
+                    subtitle = "Warm amber tint for comfortable night watching",
+                    leadingIcon = ZyroIcons.Moon,
+                    trailing = {
+                        ZyroSwitch(
+                            checked = prefs.nightModeEnabled,
+                            onCheckedChange = { enabled ->
+                                onUpdate { it.copy(nightModeEnabled = enabled) }
+                            },
+                        )
+                    },
+                )
+                ZyroListRow(
+                    title = "Horizontal Mirror",
+                    subtitle = "Flip video horizontally by default",
+                    leadingIcon = ZyroIcons.FlipHorizontal,
+                    trailing = {
+                        ZyroSwitch(
+                            checked = prefs.mirrorHorizontal,
+                            onCheckedChange = { enabled ->
+                                onUpdate { it.copy(mirrorHorizontal = enabled) }
+                            },
+                        )
                     },
                 )
             }
-        }
-        ZyroListRow(
-            title = "Night Vision Comfort",
-            subtitle = "Warm amber tint for comfortable night watching",
-            leadingIcon = ZyroIcons.Moon,
-            trailing = {
-                ZyroSwitch(
-                    checked = prefs.nightModeEnabled,
-                    onCheckedChange = { enabled ->
-                        onUpdate { it.copy(nightModeEnabled = enabled) }
-                    },
-                )
-            },
-        )
-        ZyroListRow(
-            title = "Horizontal Mirror",
-            subtitle = "Flip video horizontally by default",
-            leadingIcon = ZyroIcons.FlipHorizontal,
-            trailing = {
-                ZyroSwitch(
-                    checked = prefs.mirrorHorizontal,
-                    onCheckedChange = { enabled ->
-                        onUpdate { it.copy(mirrorHorizontal = enabled) }
-                    },
-                )
-            },
-        )
-        Column(
-            modifier = Modifier.padding(
-                horizontal = ZyroTheme.spacing.xl,
-                vertical = ZyroTheme.spacing.sm,
-            ),
-            verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
-        ) {
-            Text(
-                text = "Contrast (${String.format(Locale.US, "%.2fx", prefs.contrast)})",
-                style = ZyroTheme.typography.caption,
-            )
-            Slider(
-                value = prefs.contrast.coerceIn(MIN_CONTRAST, MAX_CONTRAST),
-                onValueChange = { c ->
-                    onUpdate { it.copy(preset = VisualEnhancerPreset.CUSTOM, contrast = c) }
-                },
-                valueRange = MIN_CONTRAST..MAX_CONTRAST,
-                colors = settingsSliderColors(),
-            )
-            Text(
-                text = "Saturation (${String.format(Locale.US, "%.2fx", prefs.saturation)})",
-                style = ZyroTheme.typography.caption,
-            )
-            Slider(
-                value = prefs.saturation.coerceIn(MIN_SATURATION, MAX_SATURATION),
-                onValueChange = { s ->
-                    onUpdate { it.copy(preset = VisualEnhancerPreset.CUSTOM, saturation = s) }
-                },
-                valueRange = MIN_SATURATION..MAX_SATURATION,
-                colors = settingsSliderColors(),
-            )
-            Text(
-                text = "Color Warmth (${String.format(Locale.US, "%+.2f", prefs.warmth)})",
-                style = ZyroTheme.typography.caption,
-            )
-            Slider(
-                value = prefs.warmth.coerceIn(MIN_WARMTH, MAX_WARMTH),
-                onValueChange = { w ->
-                    onUpdate { it.copy(preset = VisualEnhancerPreset.CUSTOM, warmth = w) }
-                },
-                valueRange = MIN_WARMTH..MAX_WARMTH,
-                colors = settingsSliderColors(),
-            )
+            item(key = "sliders") {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = ZyroTheme.spacing.xl,
+                        vertical = ZyroTheme.spacing.sm,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
+                ) {
+                    Text(
+                        text = "Contrast (${String.format(Locale.US, "%.2fx", prefs.contrast)})",
+                        style = ZyroTheme.typography.caption,
+                    )
+                    Slider(
+                        value = prefs.contrast.coerceIn(MIN_CONTRAST, MAX_CONTRAST),
+                        onValueChange = { c ->
+                            onUpdate { it.copy(preset = VisualEnhancerPreset.CUSTOM, contrast = c) }
+                        },
+                        valueRange = MIN_CONTRAST..MAX_CONTRAST,
+                        colors = settingsSliderColors(),
+                    )
+                    Text(
+                        text = "Saturation (${String.format(Locale.US, "%.2fx", prefs.saturation)})",
+                        style = ZyroTheme.typography.caption,
+                    )
+                    Slider(
+                        value = prefs.saturation.coerceIn(MIN_SATURATION, MAX_SATURATION),
+                        onValueChange = { s ->
+                            onUpdate { it.copy(preset = VisualEnhancerPreset.CUSTOM, saturation = s) }
+                        },
+                        valueRange = MIN_SATURATION..MAX_SATURATION,
+                        colors = settingsSliderColors(),
+                    )
+                    Text(
+                        text = "Color Warmth (${String.format(Locale.US, "%+.2f", prefs.warmth)})",
+                        style = ZyroTheme.typography.caption,
+                    )
+                    Slider(
+                        value = prefs.warmth.coerceIn(MIN_WARMTH, MAX_WARMTH),
+                        onValueChange = { w ->
+                            onUpdate { it.copy(preset = VisualEnhancerPreset.CUSTOM, warmth = w) }
+                        },
+                        valueRange = MIN_WARMTH..MAX_WARMTH,
+                        colors = settingsSliderColors(),
+                    )
+                }
+            }
         }
     }
 }

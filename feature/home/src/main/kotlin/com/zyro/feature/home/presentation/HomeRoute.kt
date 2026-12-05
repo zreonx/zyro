@@ -75,7 +75,17 @@ fun HomeRoute(
             }
             permissionLauncher.launch(toRequest)
         },
-        onPickVideosClick = { videoPickerLauncher.launch(arrayOf("video/*")) },
+        onPickVideosClick = {
+            videoPickerLauncher.launch(
+                arrayOf(
+                    "video/*",
+                    "application/x-matroska",
+                    "application/octet-stream",
+                    "application/vnd.rn-realmedia",
+                    "application/ogg",
+                ),
+            )
+        },
         onPlayVideoAndOpen = { video, queueSource ->
             viewModel.onEvent(HomeUiEvent.OnPlayVideo(video, queueSource))
             onOpenPlayer()

@@ -1,5 +1,7 @@
 package com.zyro.feature.player.presentation.components
 
+import android.content.Context
+import android.os.BatteryManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,6 +29,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +54,9 @@ import com.zyro.feature.player.presentation.PlayerSheet
 import com.zyro.feature.player.presentation.PlayerUiEvent
 import com.zyro.feature.player.presentation.PlayerUiState
 import com.zyro.playback.api.RepeatMode
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 private const val TOP_SCRIM_ALPHA = 0.82f
@@ -58,14 +69,31 @@ private const val DISABLED_ALPHA = 0.36f
 private const val LOCKED_PILL_BG_ALPHA = 0.68f
 private const val MILLIS_PER_MINUTE = 60_000L
 private const val ZOOM_ACTIVE_THRESHOLD = 1.02f
-private const val PLAY_BUTTON_SIZE_DP = 58
-private const val PLAY_ICON_SIZE_DP = 26
+private const val PLAY_BUTTON_SIZE_DP = 52
+private const val PLAY_ICON_SIZE_DP = 24
 private const val GLASS_BUTTON_SIZE_DP = 40
 private const val SIDE_BUTTON_SIZE_DP = 44
+private const val TOP_ACTION_BUTTON_SIZE_DP = 38
+private const val TRANSPORT_BUTTON_SIZE_DP = 40
 private const val ACTION_ICON_SIZE_DP = 20
 private const val PILL_ICON_SIZE_DP = 14
 private const val TOP_SCRIM_HEIGHT_DP = 180
 private const val BOTTOM_SCRIM_HEIGHT_DP = 216
+private const val CLOCK_TICK_INTERVAL_MS = 30_000L
+private const val MAX_BATTERY_PERCENT = 100
+
+private val MidWashColor = Color.Black.copy(alpha = MID_WASH_ALPHA)
+private val TopScrimBrush = Brush.verticalGradient(
+    colors = listOf(Color.Black.copy(alpha = TOP_SCRIM_ALPHA), Color.Transparent),
+)
+private val BottomScrimBrush = Brush.verticalGradient(
+    colors = listOf(Color.Transparent, Color.Black.copy(alpha = BOTTOM_SCRIM_ALPHA)),
+)
+private val GlassBgColor = Color.Black.copy(alpha = GLASS_BG_ALPHA)
+private val GlassBorderColor = Color.White.copy(alpha = GLASS_BORDER_ALPHA)
+private val SubtleWhiteColor = Color.White.copy(alpha = SUBTLE_WHITE_ALPHA)
+private val DisabledWhiteColor = Color.White.copy(alpha = DISABLED_ALPHA)
+private val LockedPillBgColor = Color.Black.copy(alpha = LOCKED_PILL_BG_ALPHA)
 
 /**
  * Modernized XPlayer-inspired playback layout:
@@ -82,7 +110,8 @@ fun PlayerControlsOverlay(
     modifier: Modifier = Modifier,
 ) {
     val playback = uiState.playbackState
-    val title = playback.currentItem?.title ?: "No video selected"
+    val strings = ZyroTheme.strings
+    val title = playback.currentItem?.title ?: strings.noVideoSelected
     val metadataLine = buildMetadataLine(uiState)
 
     if (uiState.isLocked) {
@@ -96,35 +125,21 @@ fun PlayerControlsOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = MID_WASH_ALPHA)),
+            .background(MidWashColor),
     ) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .height(TOP_SCRIM_HEIGHT_DP.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = TOP_SCRIM_ALPHA),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
+                .background(TopScrimBrush),
         )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(BOTTOM_SCRIM_HEIGHT_DP.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.Black.copy(alpha = BOTTOM_SCRIM_ALPHA),
-                        ),
-                    ),
-                ),
+                .background(BottomScrimBrush),
         )
 
         Box(
@@ -143,6 +158,17 @@ fun PlayerControlsOverlay(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
             ) {
+                PlayerStatusHeader(
+                    decoderMode = uiState.playerPreferences.decoderMode,
+                    onCycleDecoderMode = {
+                        val next = when (uiState.playerPreferences.decoderMode) {
+                            DecoderMode.AUTO -> DecoderMode.SOFTWARE
+                            DecoderMode.SOFTWARE -> DecoderMode.HARDWARE_ONLY
+                            DecoderMode.HARDWARE_ONLY -> DecoderMode.AUTO
+                        }
+                        onEvent(PlayerUiEvent.OnSelectDecoderMode(next))
+                    },
+                )
                 PlayerTopBar(
                     title = title,
                     subtitle = metadataLine,
@@ -227,10 +253,10 @@ private fun LockedOverlayPill(
         Row(
             modifier = Modifier
                 .clip(ZyroTheme.shapes.full)
-                .background(Color.Black.copy(alpha = LOCKED_PILL_BG_ALPHA))
+                .background(LockedPillBgColor)
                 .border(
                     width = 1.dp,
-                    color = Color.White.copy(alpha = GLASS_BORDER_ALPHA),
+                    color = GlassBorderColor,
                     shape = ZyroTheme.shapes.full,
                 )
                 .clickable {
@@ -248,13 +274,73 @@ private fun LockedOverlayPill(
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = "Locked • Tap to unlock",
+                text = ZyroTheme.strings.lockedTapToUnlock,
                 style = ZyroTheme.typography.label,
                 color = Color.White,
             )
         }
     }
 }
+
+@Composable
+private fun PlayerStatusHeader(
+    decoderMode: DecoderMode,
+    onCycleDecoderMode: () -> Unit,
+) {
+    val context = LocalContext.current
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(CLOCK_TICK_INTERVAL_MS)
+            nowMs = System.currentTimeMillis()
+        }
+    }
+    val clockLabel = remember(nowMs) {
+        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMs))
+    }
+    val batteryText = remember(context, nowMs) {
+        readBatteryPercentage(context)?.let { "$it%" }
+    }
+    val decoderTag = when (decoderMode) {
+        DecoderMode.AUTO -> "HW+"
+        DecoderMode.HARDWARE_ONLY -> "HW"
+        DecoderMode.SOFTWARE -> "SW"
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(ZyroTheme.shapes.full)
+                .background(GlassBgColor)
+                .border(width = 1.dp, color = GlassBorderColor, shape = ZyroTheme.shapes.full)
+                .clickable(onClick = onCycleDecoderMode)
+                .semantics { contentDescription = "Switch decoder mode" }
+                .padding(horizontal = ZyroTheme.spacing.md, vertical = 2.dp),
+        ) {
+            Text(
+                text = "${ZyroTheme.strings.decoder}: $decoderTag",
+                style = ZyroTheme.typography.caption,
+                color = Color.White,
+            )
+        }
+        val statusText = listOfNotNull(batteryText, clockLabel).joinToString(" • ")
+        Text(
+            text = statusText,
+            style = ZyroTheme.typography.numeric,
+            color = SubtleWhiteColor,
+        )
+    }
+}
+
+private fun readBatteryPercentage(context: Context): Int? = runCatching {
+    val manager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+    val pct = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+    if (pct in 0..MAX_BATTERY_PERCENT) pct else null
+}.getOrNull()
 
 @Composable
 private fun PlayerTopBar(
@@ -294,7 +380,7 @@ private fun PlayerTopBar(
             Text(
                 text = subtitle,
                 style = ZyroTheme.typography.caption,
-                color = Color.White.copy(alpha = SUBTLE_WHITE_ALPHA),
+                color = SubtleWhiteColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -302,7 +388,9 @@ private fun PlayerTopBar(
 
         IconButton(
             onClick = onOpenCast,
-            modifier = Modifier.semantics { contentDescription = "Cast to display" },
+            modifier = Modifier
+                .size(TOP_ACTION_BUTTON_SIZE_DP.dp)
+                .semantics { contentDescription = "Cast to display" },
         ) {
             Icon(
                 imageVector = ZyroIcons.Cast,
@@ -314,7 +402,9 @@ private fun PlayerTopBar(
 
         IconButton(
             onClick = onOpenAudio,
-            modifier = Modifier.semantics { contentDescription = "Audio tracks" },
+            modifier = Modifier
+                .size(TOP_ACTION_BUTTON_SIZE_DP.dp)
+                .semantics { contentDescription = "Audio tracks" },
         ) {
             Icon(
                 imageVector = ZyroIcons.AudioTrack,
@@ -326,7 +416,9 @@ private fun PlayerTopBar(
 
         IconButton(
             onClick = onOpenSubtitles,
-            modifier = Modifier.semantics { contentDescription = "Subtitles" },
+            modifier = Modifier
+                .size(TOP_ACTION_BUTTON_SIZE_DP.dp)
+                .semantics { contentDescription = "Subtitles" },
         ) {
             Icon(
                 imageVector = ZyroIcons.Subtitles,
@@ -338,7 +430,9 @@ private fun PlayerTopBar(
 
         IconButton(
             onClick = onOpenMore,
-            modifier = Modifier.semantics { contentDescription = "More playback options" },
+            modifier = Modifier
+                .size(TOP_ACTION_BUTTON_SIZE_DP.dp)
+                .semantics { contentDescription = "More playback options" },
         ) {
             Icon(
                 imageVector = ZyroIcons.MoreVert,
@@ -357,13 +451,14 @@ private fun XPlayerQuickActionStrip(
     onEnterPip: () -> Unit,
 ) {
     val playback = uiState.playbackState
+    val strings = ZyroTheme.strings
     LazyRow(
         contentPadding = PaddingValues(end = ZyroTheme.spacing.md),
         horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
     ) {
         item(key = "bg") {
             QuickGlassPill(
-                label = if (playback.isBackgroundPlaybackEnabled) "BG On" else "BG Off",
+                label = if (playback.isBackgroundPlaybackEnabled) strings.bgOn else strings.bgOff,
                 icon = ZyroIcons.Headphones,
                 active = playback.isBackgroundPlaybackEnabled,
                 onClick = { onEvent(PlayerUiEvent.OnToggleBackgroundPlayback) },
@@ -379,7 +474,7 @@ private fun XPlayerQuickActionStrip(
         }
         item(key = "queue") {
             QuickGlassPill(
-                label = "Queue",
+                label = strings.queue,
                 icon = ZyroIcons.QueueList,
                 active = false,
                 contentDescriptionOverride = "Open playback queue",
@@ -388,7 +483,7 @@ private fun XPlayerQuickActionStrip(
         }
         item(key = "eq") {
             QuickGlassPill(
-                label = "EQ",
+                label = strings.eq,
                 icon = ZyroIcons.Equalizer,
                 active = uiState.equalizer.enabled,
                 onClick = { onEvent(PlayerUiEvent.OnOpenSheet(PlayerSheet.EQUALIZER)) },
@@ -396,7 +491,7 @@ private fun XPlayerQuickActionStrip(
         }
         item(key = "enhance") {
             QuickGlassPill(
-                label = "Enhance",
+                label = strings.enhance,
                 icon = ZyroIcons.Sparkles,
                 active = uiState.visualEnhancer.hasColorAdjustments,
                 onClick = { onEvent(PlayerUiEvent.OnOpenSheet(PlayerSheet.VISUAL_ENHANCER)) },
@@ -404,7 +499,7 @@ private fun XPlayerQuickActionStrip(
         }
         item(key = "night") {
             QuickGlassPill(
-                label = "Night",
+                label = strings.night,
                 icon = ZyroIcons.Moon,
                 active = uiState.visualEnhancer.nightModeEnabled,
                 onClick = { onEvent(PlayerUiEvent.OnToggleNightMode) },
@@ -412,7 +507,7 @@ private fun XPlayerQuickActionStrip(
         }
         item(key = "mirror") {
             QuickGlassPill(
-                label = "Mirror",
+                label = strings.mirror,
                 icon = ZyroIcons.FlipHorizontal,
                 active = uiState.visualEnhancer.mirrorHorizontal,
                 onClick = { onEvent(PlayerUiEvent.OnToggleMirror) },
@@ -420,7 +515,7 @@ private fun XPlayerQuickActionStrip(
         }
         item(key = "mute") {
             QuickGlassPill(
-                label = if (playback.isMuted) "Muted" else "Mute",
+                label = if (playback.isMuted) strings.muted else strings.mute,
                 icon = if (playback.isMuted) ZyroIcons.VolumeOff else ZyroIcons.Volume,
                 active = playback.isMuted,
                 onClick = { onEvent(PlayerUiEvent.OnToggleMute) },
@@ -428,7 +523,7 @@ private fun XPlayerQuickActionStrip(
         }
         item(key = "pip") {
             QuickGlassPill(
-                label = "PiP",
+                label = strings.pip,
                 icon = ZyroIcons.Pip,
                 active = false,
                 onClick = onEnterPip,
@@ -436,7 +531,7 @@ private fun XPlayerQuickActionStrip(
         }
         item(key = "capture") {
             QuickGlassPill(
-                label = "Capture",
+                label = strings.capture,
                 icon = ZyroIcons.Camera,
                 active = false,
                 onClick = { onEvent(PlayerUiEvent.OnRequestScreenshot) },
@@ -448,6 +543,14 @@ private fun XPlayerQuickActionStrip(
                 icon = ZyroIcons.RepeatAB,
                 active = playback.abRepeat.isActive || playback.abRepeat.pointAMs != null,
                 onClick = { onEvent(PlayerUiEvent.OnOpenSheet(PlayerSheet.MORE)) },
+            )
+        }
+        item(key = "properties") {
+            QuickGlassPill(
+                label = strings.properties,
+                icon = ZyroIcons.Info,
+                active = false,
+                onClick = { onEvent(PlayerUiEvent.OnOpenSheet(PlayerSheet.PROPERTIES)) },
             )
         }
     }
@@ -464,7 +567,7 @@ private fun QuickGlassPill(
     val containerColor = if (active) {
         ZyroTheme.colors.accent
     } else {
-        Color.Black.copy(alpha = GLASS_BG_ALPHA)
+        GlassBgColor
     }
     val contentColor = if (active) ZyroTheme.colors.onAccent else Color.White
 
@@ -474,7 +577,7 @@ private fun QuickGlassPill(
             .background(containerColor)
             .border(
                 width = 1.dp,
-                color = if (active) ZyroTheme.colors.accent else Color.White.copy(alpha = GLASS_BORDER_ALPHA),
+                color = if (active) ZyroTheme.colors.accent else GlassBorderColor,
                 shape = ZyroTheme.shapes.full,
             )
             .clickable(onClick = onClick)
@@ -516,10 +619,10 @@ private fun GlassIconButton(
         modifier = modifier
             .size(buttonSizeDp.dp)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = GLASS_BG_ALPHA))
+            .background(GlassBgColor)
             .border(
                 width = 1.dp,
-                color = Color.White.copy(alpha = GLASS_BORDER_ALPHA),
+                color = GlassBorderColor,
                 shape = CircleShape,
             )
             .clickable {
@@ -567,7 +670,9 @@ private fun PlayerBottomDeck(
         ) {
             IconButton(
                 onClick = { onEvent(PlayerUiEvent.OnCycleRepeatMode) },
-                modifier = Modifier.semantics { contentDescription = "Repeat mode" },
+                modifier = Modifier
+                    .size(TRANSPORT_BUTTON_SIZE_DP.dp)
+                    .semantics { contentDescription = "Repeat mode" },
             ) {
                 val icon = if (playback.repeatMode == RepeatMode.ONE) {
                     ZyroIcons.RepeatOne
@@ -575,7 +680,7 @@ private fun PlayerBottomDeck(
                     ZyroIcons.Repeat
                 }
                 val tint = if (playback.repeatMode == RepeatMode.OFF) {
-                    Color.White.copy(alpha = SUBTLE_WHITE_ALPHA)
+                    SubtleWhiteColor
                 } else {
                     ZyroTheme.colors.accent
                 }
@@ -590,12 +695,14 @@ private fun PlayerBottomDeck(
             IconButton(
                 onClick = { onEvent(PlayerUiEvent.OnPreviousClicked) },
                 enabled = playback.hasPrevious,
-                modifier = Modifier.semantics { contentDescription = "Previous video" },
+                modifier = Modifier
+                    .size(TRANSPORT_BUTTON_SIZE_DP.dp)
+                    .semantics { contentDescription = "Previous video" },
             ) {
                 Icon(
                     imageVector = ZyroIcons.SkipPrevious,
                     contentDescription = null,
-                    tint = if (playback.hasPrevious) Color.White else Color.White.copy(alpha = DISABLED_ALPHA),
+                    tint = if (playback.hasPrevious) Color.White else DisabledWhiteColor,
                     modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
                 )
             }
@@ -603,7 +710,9 @@ private fun PlayerBottomDeck(
             IconButton(
                 onClick = { onEvent(PlayerUiEvent.OnRewindClicked) },
                 enabled = playback.currentItem != null,
-                modifier = Modifier.semantics { contentDescription = "Rewind 10 seconds" },
+                modifier = Modifier
+                    .size(TRANSPORT_BUTTON_SIZE_DP.dp)
+                    .semantics { contentDescription = "Rewind 10 seconds" },
             ) {
                 Icon(
                     imageVector = ZyroIcons.Replay10,
@@ -611,7 +720,7 @@ private fun PlayerBottomDeck(
                     tint = if (playback.currentItem != null) {
                         Color.White
                     } else {
-                        Color.White.copy(alpha = DISABLED_ALPHA)
+                        DisabledWhiteColor
                     },
                     modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
                 )
@@ -631,7 +740,9 @@ private fun PlayerBottomDeck(
             IconButton(
                 onClick = { onEvent(PlayerUiEvent.OnForwardClicked) },
                 enabled = playback.currentItem != null,
-                modifier = Modifier.semantics { contentDescription = "Forward 10 seconds" },
+                modifier = Modifier
+                    .size(TRANSPORT_BUTTON_SIZE_DP.dp)
+                    .semantics { contentDescription = "Forward 10 seconds" },
             ) {
                 Icon(
                     imageVector = ZyroIcons.Forward10,
@@ -639,7 +750,7 @@ private fun PlayerBottomDeck(
                     tint = if (playback.currentItem != null) {
                         Color.White
                     } else {
-                        Color.White.copy(alpha = DISABLED_ALPHA)
+                        DisabledWhiteColor
                     },
                     modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
                 )
@@ -648,19 +759,23 @@ private fun PlayerBottomDeck(
             IconButton(
                 onClick = { onEvent(PlayerUiEvent.OnNextClicked) },
                 enabled = playback.hasNext,
-                modifier = Modifier.semantics { contentDescription = "Next video" },
+                modifier = Modifier
+                    .size(TRANSPORT_BUTTON_SIZE_DP.dp)
+                    .semantics { contentDescription = "Next video" },
             ) {
                 Icon(
                     imageVector = ZyroIcons.SkipNext,
                     contentDescription = null,
-                    tint = if (playback.hasNext) Color.White else Color.White.copy(alpha = DISABLED_ALPHA),
+                    tint = if (playback.hasNext) Color.White else DisabledWhiteColor,
                     modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
                 )
             }
 
             IconButton(
                 onClick = { onEvent(PlayerUiEvent.OnCycleAspectRatio) },
-                modifier = Modifier.semantics { contentDescription = "Aspect ratio" },
+                modifier = Modifier
+                    .size(TRANSPORT_BUTTON_SIZE_DP.dp)
+                    .semantics { contentDescription = "Aspect ratio" },
             ) {
                 Icon(
                     imageVector = ZyroIcons.AspectRatio,

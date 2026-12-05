@@ -21,6 +21,7 @@ enum class PlayerSheet {
     EQUALIZER,
     VISUAL_ENHANCER,
     CAST,
+    PROPERTIES,
     MORE,
 }
 

@@ -71,16 +71,23 @@ object ZyroTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalZyroDimens.current
+
+    val strings: ZyroStrings
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalZyroStrings.current
 }
 
 @Composable
 fun ZyroTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    languageCode: String = "system",
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val reducedMotion = remember(context) { readSystemReducedMotion(context) }
+    val strings = remember(languageCode) { resolveZyroStrings(languageCode) }
     val resolvedColors = remember(darkTheme, dynamicColor, context) {
         resolveThemeColors(context, darkTheme, dynamicColor)
     }
@@ -96,6 +103,7 @@ fun ZyroTheme(
         LocalZyroMotion provides DefaultZyroMotion,
         LocalZyroDimens provides DefaultZyroDimens,
         LocalReducedMotion provides reducedMotion,
+        LocalZyroStrings provides strings,
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,

@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.theme.ZyroTheme
 
+private const val ACTION_SPACING_DP = 2
+
 /**
  * Minimalist top bar with crisp title hierarchy, optional subtitle, leading brand/back slot,
  * and trailing actions.
@@ -77,7 +79,7 @@ fun ZyroTopBar(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING_DP.dp),
                 content = actions,
             )
         }

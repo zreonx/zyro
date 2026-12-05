@@ -7,9 +7,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -63,7 +68,8 @@ import com.zyro.feature.home.presentation.components.HomeVideoGridItem
 import com.zyro.feature.home.presentation.components.HomeVideoListItem
 
 private const val BRAND_MARK_SIZE_DP = 30
-private const val INSET_DIVIDER_START_DP = 144
+private const val INSET_DIVIDER_START_DP = 128
+private const val HEADER_ICON_BUTTON_SIZE_DP = 40
 
 @Composable
 fun HomeScreen(
@@ -109,6 +115,16 @@ fun HomeScreen(
                 onPlayVideoAndOpen = onPlayVideoAndOpen,
                 onOpenFolders = onOpenFolders,
             )
+
+            val resumeTarget = uiState.continueWatching.firstOrNull()
+            if (uiState.showHistory && resumeTarget != null && !uiState.isSelectionMode) {
+                ResumeFloatingPill(
+                    onClick = { onPlayVideoAndOpen(resumeTarget, uiState.continueWatching) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(ZyroTheme.spacing.lg),
+                )
+            }
         }
     }
 
@@ -117,6 +133,35 @@ fun HomeScreen(
         onEvent = onEvent,
         onPlayVideoAndOpen = onPlayVideoAndOpen,
     )
+}
+
+@Composable
+private fun ResumeFloatingPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(ZyroTheme.colors.accent)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Resume last video" }
+            .padding(horizontal = ZyroTheme.spacing.lg, vertical = ZyroTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
+    ) {
+        Icon(
+            imageVector = ZyroIcons.Play,
+            contentDescription = null,
+            tint = ZyroTheme.colors.onAccent,
+            modifier = Modifier.size(ZyroTheme.dimens.iconSm),
+        )
+        Text(
+            text = ZyroTheme.strings.resume,
+            style = ZyroTheme.typography.label,
+            color = ZyroTheme.colors.onAccent,
+        )
+    }
 }
 
 @Composable
@@ -225,6 +270,7 @@ private fun HomeContentList(
     onPlayVideoAndOpen: (VideoMedia, List<VideoMedia>) -> Unit,
     onOpenFolders: () -> Unit,
 ) {
+    val strings = ZyroTheme.strings
     val reducedMotion = rememberReducedMotion()
     val searchAnimMs = if (reducedMotion) 0 else ZyroTheme.motion.fastMs
     val gridRows = remember(uiState.videos) { uiState.videos.chunked(2) }
@@ -272,7 +318,7 @@ private fun HomeContentList(
             horizontal = ZyroTheme.spacing.lg,
             vertical = ZyroTheme.spacing.md,
         ),
-        verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
         item(key = "search_input", contentType = "search_input") {
             AnimatedVisibility(
@@ -285,7 +331,7 @@ private fun HomeContentList(
                 ZyroTextField(
                     value = uiState.searchQuery,
                     onValueChange = { currentOnEvent(HomeUiEvent.OnSearchQueryChanged(it)) },
-                    placeholder = "Search videos or folders",
+                    placeholder = strings.searchPlaceholder,
                     leadingIcon = ZyroIcons.Search,
                     imeAction = ImeAction.Search,
                 )
@@ -329,13 +375,12 @@ private fun HomeContentList(
                 ZyroEmptyState(
                     icon = ZyroIcons.FolderOpen,
                     title = if (uiState.searchQuery.isNotBlank()) {
-                        "No matching videos"
+                        strings.noMatchingVideos
                     } else {
-                        "Open or scan local videos"
+                        strings.openOrScanVideos
                     },
-                    description = "Pick files directly, add folders via Storage Access Framework, " +
-                        "or grant media access to index your offline library.",
-                    actionLabel = "Open Local Videos",
+                    description = strings.openOrScanVideosDesc,
+                    actionLabel = strings.openLocalVideos,
                     onActionClick = onPickVideosClick,
                 )
             }
@@ -395,12 +440,14 @@ private fun HomeContentList(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StoragePermissionCard(
     onRequestPermission: () -> Unit,
     onOpenPicker: () -> Unit,
     onOpenFolders: () -> Unit,
 ) {
+    val strings = ZyroTheme.strings
     ZyroCard(
         containerColor = ZyroTheme.colors.surface,
         borderColor = ZyroTheme.colors.border,
@@ -417,36 +464,35 @@ private fun StoragePermissionCard(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Discover device videos",
+                        text = strings.discoverDeviceVideos,
                         style = ZyroTheme.typography.title,
                         color = ZyroTheme.colors.textPrimary,
                     )
                     Text(
-                        text = "Offline media indexing without internet access",
+                        text = strings.discoverDeviceVideosSub,
                         style = ZyroTheme.typography.caption,
                         color = ZyroTheme.colors.textSecondary,
                     )
                 }
             }
             Text(
-                text = "Grant read-video access for automatic library discovery, or browse " +
-                    "explicitly selected folders via SAF.",
+                text = strings.discoverDeviceVideosDesc,
                 style = ZyroTheme.typography.body,
                 color = ZyroTheme.colors.textSecondary,
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
             ) {
                 ZyroPrimaryButton(onClick = onRequestPermission) {
-                    Text("Grant Access", style = ZyroTheme.typography.label)
+                    Text(strings.grantAccess, style = ZyroTheme.typography.label)
                 }
                 ZyroSecondaryButton(onClick = onOpenFolders) {
-                    Text("Folders", style = ZyroTheme.typography.label)
+                    Text(strings.navFolders, style = ZyroTheme.typography.label)
                 }
                 TextButton(onClick = onOpenPicker) {
                     Text(
-                        text = "Pick File",
+                        text = strings.pickFile,
                         style = ZyroTheme.typography.label,
                         color = ZyroTheme.colors.textSecondary,
                     )
@@ -462,10 +508,11 @@ private fun ContinueWatchingSection(
     thumbnailLoader: VideoThumbnailLoader?,
     onPlay: (VideoMedia) -> Unit,
 ) {
+    val strings = ZyroTheme.strings
     Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
         ZyroSectionHeader(
-            title = "Continue Watching",
-            subtitle = "Resume where you left off",
+            title = strings.continueWatching,
+            subtitle = strings.resumeWhereYouLeftOff,
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
             items(
@@ -493,13 +540,17 @@ private fun LibraryControlsHeader(
     onOpenSort: () -> Unit,
     onPickVideosClick: () -> Unit,
 ) {
+    val strings = ZyroTheme.strings
     Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
         ZyroSectionHeader(
-            title = "All Videos",
-            subtitle = "$videoCount local videos",
+            title = strings.allVideos,
+            subtitle = "$videoCount ${strings.localVideosSuffix}",
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onPickVideosClick) {
+                    IconButton(
+                        onClick = onPickVideosClick,
+                        modifier = Modifier.size(HEADER_ICON_BUTTON_SIZE_DP.dp),
+                    ) {
                         Icon(
                             imageVector = ZyroIcons.FolderOpen,
                             contentDescription = "Open local videos",
@@ -507,7 +558,10 @@ private fun LibraryControlsHeader(
                             modifier = Modifier.size(ZyroTheme.dimens.iconMd),
                         )
                     }
-                    IconButton(onClick = onOpenSort) {
+                    IconButton(
+                        onClick = onOpenSort,
+                        modifier = Modifier.size(HEADER_ICON_BUTTON_SIZE_DP.dp),
+                    ) {
                         Icon(
                             imageVector = ZyroIcons.Sort,
                             contentDescription = "Sort videos",
@@ -515,7 +569,10 @@ private fun LibraryControlsHeader(
                             modifier = Modifier.size(ZyroTheme.dimens.iconMd),
                         )
                     }
-                    IconButton(onClick = onToggleViewMode) {
+                    IconButton(
+                        onClick = onToggleViewMode,
+                        modifier = Modifier.size(HEADER_ICON_BUTTON_SIZE_DP.dp),
+                    ) {
                         Icon(
                             imageVector = if (viewMode == LibraryViewMode.LIST) {
                                 ZyroIcons.GridView
@@ -533,10 +590,10 @@ private fun LibraryControlsHeader(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm)) {
             items(MediaFilter.entries) { filter ->
                 val label = when (filter) {
-                    MediaFilter.ALL -> "All"
-                    MediaFilter.FAVORITES -> "Favorites"
-                    MediaFilter.UNWATCHED -> "Unwatched"
-                    MediaFilter.IN_PROGRESS -> "In Progress"
+                    MediaFilter.ALL -> strings.filterAll
+                    MediaFilter.FAVORITES -> strings.filterFavorites
+                    MediaFilter.UNWATCHED -> strings.filterUnwatched
+                    MediaFilter.IN_PROGRESS -> strings.filterInProgress
                 }
                 ZyroFilterPill(
                     label = label,

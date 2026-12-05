@@ -34,6 +34,7 @@ import com.zyro.feature.player.presentation.components.PlayerGestureLayer
 import com.zyro.feature.player.presentation.components.PlayerHudBanner
 import com.zyro.feature.player.presentation.components.SubtitleOverlay
 import com.zyro.feature.player.presentation.components.SubtitleSheet
+import com.zyro.feature.player.presentation.components.VideoPropertiesSheet
 import com.zyro.feature.player.presentation.components.VideoSurfaceCanvas
 import com.zyro.feature.player.presentation.components.VisualEnhancerSheet
 import com.zyro.playback.api.PlaybackState
@@ -272,6 +273,10 @@ private fun PlayerActiveSheet(
             onOpenSystemCast = onOpenSystemCast,
             onDismiss = { onEvent(PlayerUiEvent.OnDismissSheet) },
         )
+        PlayerSheet.PROPERTIES -> VideoPropertiesSheet(
+            uiState = uiState,
+            onDismiss = { onEvent(PlayerUiEvent.OnDismissSheet) },
+        )
         PlayerSheet.MORE -> MorePlaybackOptionsSheet(
             aspectRatioMode = uiState.aspectRatioMode,
             decoderMode = uiState.playerPreferences.decoderMode,
@@ -290,6 +295,7 @@ private fun PlayerActiveSheet(
                 onEvent(PlayerUiEvent.OnDismissSheet)
                 onEnterPip()
             },
+            onOpenProperties = { onEvent(PlayerUiEvent.OnOpenSheet(PlayerSheet.PROPERTIES)) },
             onDismiss = { onEvent(PlayerUiEvent.OnDismissSheet) },
         )
         PlayerSheet.NONE -> Unit

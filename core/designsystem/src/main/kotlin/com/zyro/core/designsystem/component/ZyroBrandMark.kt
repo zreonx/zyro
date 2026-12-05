@@ -61,12 +61,12 @@ fun ZyroBrandMark(
             fun y(v: Float) = v * scaleY
 
             val playPath = Path().apply {
-                moveTo(x(11.5f), y(14.1f))
-                quadraticTo(x(11.5f), y(7.5f), x(17.21f), y(10.81f))
-                lineTo(x(34.29f), y(20.69f))
-                quadraticTo(x(40.0f), y(24.0f), x(34.29f), y(27.31f))
-                lineTo(x(17.21f), y(37.19f))
-                quadraticTo(x(11.5f), y(40.5f), x(11.5f), y(33.9f))
+                moveTo(x(12.7f), y(14.1f))
+                quadraticTo(x(12.7f), y(7.5f), x(18.41f), y(10.81f))
+                lineTo(x(35.49f), y(20.69f))
+                quadraticTo(x(41.2f), y(24.0f), x(35.49f), y(27.31f))
+                lineTo(x(18.41f), y(37.19f))
+                quadraticTo(x(12.7f), y(40.5f), x(12.7f), y(33.9f))
                 close()
             }
             drawPath(path = playPath, color = accentColor)

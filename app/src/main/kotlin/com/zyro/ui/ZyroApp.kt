@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -30,6 +31,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,10 +47,12 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.zyro.core.common.media.VideoThumbnailLoader
 import com.zyro.core.common.playback.TimeFormatter
 import com.zyro.core.designsystem.component.ZyroDivider
-import com.zyro.core.designsystem.component.ZyroIconBadge
+import com.zyro.core.designsystem.component.ZyroVideoThumbnail
 import com.zyro.core.designsystem.icon.ZyroIcons
+import com.zyro.core.designsystem.theme.ZyroStrings
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.core.designsystem.theme.rememberReducedMotion
 import com.zyro.core.navigation.TopLevelDestination
@@ -55,15 +62,17 @@ import com.zyro.navigation.navigateToPlayer
 import com.zyro.navigation.navigateTopLevel
 import com.zyro.playback.api.PlaybackState
 
-private const val MINI_BADGE_SIZE_DP = 36
-private const val MINI_ICON_SIZE_DP = 18
+private const val MINI_THUMBNAIL_WIDTH_DP = 68
+private const val MINI_ACTION_BUTTON_SIZE_DP = 36
 
 @Composable
 fun ZyroApp(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
-    playbackState: PlaybackState = PlaybackState(),
+    playbackStateFlow: StateFlow<PlaybackState> = remember { MutableStateFlow(PlaybackState()) },
+    thumbnailLoader: VideoThumbnailLoader? = null,
     onTogglePlayPause: () -> Unit = {},
+    onSkipNext: () -> Unit = {},
     shouldOpenPlayer: Boolean = false,
     onPlayerOpened: () -> Unit = {},
     isInPipMode: Boolean = false,
@@ -72,8 +81,7 @@ fun ZyroApp(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val isOnPlayerScreen = currentDestination?.hasRoute(ZyroRoute.PlayerRoute::class) == true
-    val reducedMotion = rememberReducedMotion()
-    val animDuration = if (reducedMotion) 0 else ZyroTheme.motion.fastMs
+    val strings = ZyroTheme.strings
 
     LaunchedEffect(shouldOpenPlayer) {
         if (shouldOpenPlayer) {
@@ -89,19 +97,13 @@ fun ZyroApp(
         bottomBar = {
             if (!isOnPlayerScreen) {
                 Column(modifier = Modifier.background(ZyroTheme.colors.background)) {
-                    AnimatedVisibility(
-                        visible = playbackState.hasActiveMedia,
-                        enter = slideInVertically(animationSpec = tween(animDuration)) { it / 2 } +
-                            fadeIn(animationSpec = tween(animDuration)),
-                        exit = slideOutVertically(animationSpec = tween(animDuration)) { it / 2 } +
-                            fadeOut(animationSpec = tween(animDuration)),
-                    ) {
-                        ZyroMiniPlaybackBar(
-                            playbackState = playbackState,
-                            onOpenPlayer = { navController.navigateToPlayer() },
-                            onTogglePlayPause = onTogglePlayPause,
-                        )
-                    }
+                    ZyroMiniPlaybackBarHost(
+                        playbackStateFlow = playbackStateFlow,
+                        thumbnailLoader = thumbnailLoader,
+                        onOpenPlayer = { navController.navigateToPlayer() },
+                        onTogglePlayPause = onTogglePlayPause,
+                        onSkipNext = onSkipNext,
+                    )
                     ZyroDivider(color = ZyroTheme.colors.borderSubtle)
                     NavigationBar(
                         containerColor = ZyroTheme.colors.surface,
@@ -123,8 +125,11 @@ fun ZyroApp(
                                 },
                                 label = {
                                     Text(
-                                        text = destination.label,
+                                        text = destination.localizedLabel(strings),
                                         style = ZyroTheme.typography.caption,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
@@ -154,12 +159,44 @@ fun ZyroApp(
 }
 
 @Composable
-private fun ZyroMiniPlaybackBar(
-    playbackState: PlaybackState,
+private fun ZyroMiniPlaybackBarHost(
+    playbackStateFlow: StateFlow<PlaybackState>,
+    thumbnailLoader: VideoThumbnailLoader?,
     onOpenPlayer: () -> Unit,
     onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
 ) {
-    val title = playbackState.currentItem?.title ?: "Active media"
+    val playbackState by playbackStateFlow.collectAsStateWithLifecycle()
+    val reducedMotion = rememberReducedMotion()
+    val animDuration = if (reducedMotion) 0 else ZyroTheme.motion.fastMs
+
+    AnimatedVisibility(
+        visible = playbackState.hasActiveMedia,
+        enter = slideInVertically(animationSpec = tween(animDuration)) { it / 2 } +
+            fadeIn(animationSpec = tween(animDuration)),
+        exit = slideOutVertically(animationSpec = tween(animDuration)) { it / 2 } +
+            fadeOut(animationSpec = tween(animDuration)),
+    ) {
+        ZyroMiniPlaybackBar(
+            playbackState = playbackState,
+            thumbnailLoader = thumbnailLoader,
+            onOpenPlayer = onOpenPlayer,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipNext = onSkipNext,
+        )
+    }
+}
+
+@Composable
+private fun ZyroMiniPlaybackBar(
+    playbackState: PlaybackState,
+    thumbnailLoader: VideoThumbnailLoader?,
+    onOpenPlayer: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+) {
+    val activeItem = playbackState.currentItem
+    val title = activeItem?.title ?: "Active media"
     val statusLabel = when {
         playbackState.isPlaying && playbackState.isBackgroundPlaybackEnabled ->
             "Playing in background"
@@ -202,19 +239,19 @@ private fun ZyroMiniPlaybackBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        horizontal = ZyroTheme.spacing.md,
+                        horizontal = ZyroTheme.spacing.sm,
                         vertical = ZyroTheme.spacing.sm,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
             ) {
-                ZyroIconBadge(
-                    icon = ZyroIcons.Headphones,
-                    size = MINI_BADGE_SIZE_DP.dp,
-                    iconSize = MINI_ICON_SIZE_DP.dp,
-                    containerColor = ZyroTheme.colors.accentContainer,
-                    iconTint = ZyroTheme.colors.accent,
-                    borderColor = ZyroTheme.colors.borderSubtle,
+                ZyroVideoThumbnail(
+                    uri = activeItem?.uri.orEmpty(),
+                    modifiedEpochSec = 0L,
+                    durationMs = 0L,
+                    progressFraction = 0f,
+                    thumbnailLoader = thumbnailLoader,
+                    modifier = Modifier.width(MINI_THUMBNAIL_WIDTH_DP.dp),
                 )
                 Column(
                     modifier = Modifier.weight(1f),
@@ -237,13 +274,15 @@ private fun ZyroMiniPlaybackBar(
                 }
                 IconButton(
                     onClick = onTogglePlayPause,
-                    modifier = Modifier.semantics {
-                        contentDescription = if (playbackState.isPlaying) {
-                            "Pause playback"
-                        } else {
-                            "Resume playback"
-                        }
-                    },
+                    modifier = Modifier
+                        .size(MINI_ACTION_BUTTON_SIZE_DP.dp)
+                        .semantics {
+                            contentDescription = if (playbackState.isPlaying) {
+                                "Pause playback"
+                            } else {
+                                "Resume playback"
+                            }
+                        },
                 ) {
                     Icon(
                         imageVector = if (playbackState.isPlaying) ZyroIcons.Pause else ZyroIcons.Play,
@@ -251,6 +290,21 @@ private fun ZyroMiniPlaybackBar(
                         tint = ZyroTheme.colors.accent,
                         modifier = Modifier.size(ZyroTheme.dimens.iconMd),
                     )
+                }
+                if (playbackState.hasNext) {
+                    IconButton(
+                        onClick = onSkipNext,
+                        modifier = Modifier
+                            .size(MINI_ACTION_BUTTON_SIZE_DP.dp)
+                            .semantics { contentDescription = "Next video" },
+                    ) {
+                        Icon(
+                            imageVector = ZyroIcons.SkipNext,
+                            contentDescription = null,
+                            tint = ZyroTheme.colors.textPrimary,
+                            modifier = Modifier.size(ZyroTheme.dimens.iconMd),
+                        )
+                    }
                 }
             }
             if (progress > 0f) {
@@ -277,4 +331,11 @@ private fun TopLevelDestination.icon(selected: Boolean): ImageVector = when (thi
     TopLevelDestination.FOLDERS -> if (selected) ZyroIcons.FolderFilled else ZyroIcons.Folder
     TopLevelDestination.PLAYLISTS -> if (selected) ZyroIcons.PlaylistFilled else ZyroIcons.Playlist
     TopLevelDestination.SETTINGS -> if (selected) ZyroIcons.SettingsFilled else ZyroIcons.Settings
+}
+
+private fun TopLevelDestination.localizedLabel(strings: ZyroStrings): String = when (this) {
+    TopLevelDestination.HOME -> strings.navHome
+    TopLevelDestination.FOLDERS -> strings.navFolders
+    TopLevelDestination.PLAYLISTS -> strings.navPlaylists
+    TopLevelDestination.SETTINGS -> strings.navSettings
 }

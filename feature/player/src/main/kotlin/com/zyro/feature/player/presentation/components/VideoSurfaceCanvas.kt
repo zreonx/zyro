@@ -230,7 +230,13 @@ private fun resolveGpuRenderEffect(
 ): androidx.compose.ui.graphics.RenderEffect? {
     val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     if (!supported || !visualEnhancer.hasColorAdjustments) return null
-    return buildColorRenderEffect(visualEnhancer)
+    return remember(
+        visualEnhancer.contrast,
+        visualEnhancer.saturation,
+        visualEnhancer.warmth,
+    ) {
+        buildColorRenderEffect(visualEnhancer)
+    }
 }
 
 private fun captureCurrentFrame(
