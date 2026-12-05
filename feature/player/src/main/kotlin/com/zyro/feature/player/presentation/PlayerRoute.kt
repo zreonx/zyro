@@ -1,11 +1,20 @@
 package com.zyro.feature.player.presentation
 
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.hardware.display.DisplayManager
 import android.media.AudioManager
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.Settings
+import android.view.Display
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -13,18 +22,23 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private const val DEFAULT_BRIGHTNESS = 0.5f
 private const val MIN_BRIGHTNESS = 0.05f
 private const val FALLBACK_MAX_VOLUME = 15
 private const val FALLBACK_CUR_VOLUME = 7
+private const val SCREENSHOT_QUALITY = 95
 
 @Composable
 fun PlayerRoute(
@@ -36,8 +50,12 @@ fun PlayerRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    val coroutineScope = rememberCoroutineScope()
     val audioManager = remember(context) {
         context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    }
+    val externalDisplays = remember(context) {
+        detectExternalDisplays(context)
     }
 
     var brightnessFraction by remember {
@@ -87,6 +105,18 @@ fun PlayerRoute(
         onBack = onBack,
         onSurfaceCreated = viewModel.videoSurfaceBinder::attach,
         onSurfaceDisposed = viewModel.videoSurfaceBinder::detach,
+        onTextureCreated = viewModel.videoSurfaceBinder::attachTexture,
+        onTextureDisposed = viewModel.videoSurfaceBinder::detachTexture,
+        onScreenshotCaptured = { bitmap ->
+            if (bitmap == null) {
+                viewModel.onEvent(PlayerUiEvent.OnScreenshotResult(false))
+            } else {
+                coroutineScope.launch {
+                    val saved = saveScreenshotToGallery(context, bitmap)
+                    viewModel.onEvent(PlayerUiEvent.OnScreenshotResult(saved))
+                }
+            }
+        },
         isInPipMode = isInPipMode,
         currentBrightness = brightnessFraction,
         currentVolumeFraction = volumeFraction,
@@ -118,7 +148,62 @@ fun PlayerRoute(
             }
         },
         onEnterPip = onEnterPip,
+        externalDisplays = externalDisplays,
+        onOpenSystemCast = { openSystemCastSettings(context) },
     )
+}
+
+private fun detectExternalDisplays(context: Context): List<String> = runCatching {
+    val manager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+        ?: return emptyList()
+    manager.displays
+        .filter { it.displayId != Display.DEFAULT_DISPLAY }
+        .map { display -> display.name.ifBlank { "External Display ${display.displayId}" } }
+}.getOrDefault(emptyList())
+
+private fun openSystemCastSettings(context: Context) {
+    val castIntent = Intent(Settings.ACTION_CAST_SETTINGS).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(castIntent) }
+        .onFailure {
+            val fallback = Intent(Settings.ACTION_DISPLAY_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { context.startActivity(fallback) }
+        }
+}
+
+private suspend fun saveScreenshotToGallery(
+    context: Context,
+    bitmap: Bitmap,
+): Boolean = withContext(Dispatchers.IO) {
+    val resolver = context.contentResolver
+    val name = "ZYRO_${System.currentTimeMillis()}.png"
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(
+                MediaStore.Images.Media.RELATIVE_PATH,
+                "${Environment.DIRECTORY_PICTURES}/ZYRO",
+            )
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+    }
+    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        ?: return@withContext false
+    val saved = runCatching {
+        resolver.openOutputStream(uri)?.use { stream ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, SCREENSHOT_QUALITY, stream)
+        } ?: false
+    }.getOrDefault(false)
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val clearPending = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+        runCatching { resolver.update(uri, clearPending, null, null) }
+    }
+    saved
 }
 
 private fun Context.findActivity(): Activity? {

@@ -39,3 +39,12 @@
 - **Measured Debug APK (`app/build/outputs/apk/debug/app-debug.apk`):** `16,020,208 bytes` (**15.28 MB**)
 - **Measured Debug AndroidTest APK (`app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`):** `1,037,863 bytes` (**0.99 MB**)
 - **Notes:** Redesigns the adaptive & Android 13+ monochrome Z-Play launcher icon, adds `ZyroBrandMark`, `ZyroMotion`, `ZyroDimens`, `ZyroModalBottomSheet`, `ZyroControls`, `CinemaTimelineScrubber`, frosted HUD meters, and full-app minimalist screen polish with **zero new external dependencies**.
+
+## v2.0.0 Release Measurement (All-Format Pro Engine & XPlayer UI)
+
+- **Build variant:** `release` (`isMinifyEnabled = true`, `isShrinkResources = true`, `versionCode = 5`, `versionName = "2.0.0"`)
+- **Measured Release APK (`app/build/outputs/apk/release/app-release-unsigned.apk`):** `26,530,875 bytes` (**25.30 MB**, within `< 30 MB` Universal APK target)
+- **Measured Debug APK (`app/build/outputs/apk/debug/app-debug.apk`):** `40,065,376 bytes` (**38.21 MB**)
+- **Measured Debug AndroidTest APK (`app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`):** `1,036,267 bytes` (**0.99 MB**)
+- **Native `.so` audit:** Bundles NextLib FFmpeg Media3 libraries (`libavcodec.so`, `libavutil.so`, `libmedia3ext.so`, `libswresample.so`, `libswscale.so`) alongside AndroidX (`libandroidx.graphics.path.so`, `libdatastore_shared_counter.so`) across `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`.
+- **Merged release manifest privacy audit:** Declares `READ_MEDIA_VIDEO`, `READ_EXTERNAL_STORAGE` (`maxSdkVersion="32"`), `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`, `POST_NOTIFICATIONS`, `ACCESS_NETWORK_STATE`, and `com.zyro.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; **zero `INTERNET`** and **zero `MANAGE_EXTERNAL_STORAGE`**.

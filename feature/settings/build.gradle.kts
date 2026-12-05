@@ -10,6 +10,7 @@ android {
 dependencies {
     implementation(projects.domain.settings)
     implementation(projects.domain.media)
+    implementation(projects.playback.api)
 
     testImplementation(projects.core.testing)
 }

@@ -5,8 +5,10 @@ import androidx.navigation.compose.composable
 import com.zyro.core.navigation.ZyroRoute
 import com.zyro.feature.settings.presentation.SettingsRoute
 
-fun NavGraphBuilder.settingsScreen() {
+fun NavGraphBuilder.settingsScreen(
+    onOpenPlayer: () -> Unit = {},
+) {
     composable<ZyroRoute.SettingsRoute> {
-        SettingsRoute()
+        SettingsRoute(onOpenPlayer = onOpenPlayer)
     }
 }

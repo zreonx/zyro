@@ -76,6 +76,7 @@ class SettingsAppearanceUiTest {
         composeRule.onNodeWithText("Light").performClick()
         composeRule.onNodeWithText("Light").assertIsSelected()
         composeRule.onNodeWithText("Player & Playback").assertIsDisplayed()
-        composeRule.onNodeWithText("Hidden Media").assertIsDisplayed()
+        composeRule.onNodeWithText("Private Vault").assertIsDisplayed()
+        composeRule.onNodeWithText("General").assertIsDisplayed()
     }
 }

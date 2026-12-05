@@ -17,6 +17,7 @@ sealed interface HomeUiEvent {
     data object OnToggleViewMode : HomeUiEvent
     data object OnRescanLibrary : HomeUiEvent
     data class OnPermissionResult(val granted: Boolean) : HomeUiEvent
+    data object OnMarkInitialPermissionPrompted : HomeUiEvent
     data class OnVideosPicked(val items: List<PlaybackMediaItem>) : HomeUiEvent
     data class OnPlayVideo(val video: VideoMedia, val queueSource: List<VideoMedia>) : HomeUiEvent
     data class OnToggleFavorite(val mediaId: String) : HomeUiEvent

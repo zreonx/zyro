@@ -73,7 +73,7 @@ class SafFolderScanner @Inject constructor(
         children.forEach { child ->
             if (child.isDirectory) {
                 collectVideos(child, folderId, folderName, output)
-            } else if (child.isFile && isVideoMimeType(child.type)) {
+            } else if (child.isFile && isSupportedVideoFile(child.type, child.name)) {
                 output.add(buildSafItem(child, folderId, folderName))
             }
         }
@@ -129,8 +129,15 @@ class SafFolderScanner @Inject constructor(
         }
     }
 
-    private fun isVideoMimeType(mimeType: String?): Boolean =
-        mimeType != null && mimeType.startsWith("video/", ignoreCase = true)
+    private fun isSupportedVideoFile(mimeType: String?, fileName: String?): Boolean {
+        if (mimeType != null && (mimeType.startsWith("video/", ignoreCase = true) ||
+                mimeType in CONTAINER_VIDEO_MIME_TYPES)
+        ) {
+            return true
+        }
+        val ext = fileName?.substringAfterLast('.', missingDelimiterValue = "")?.lowercase()
+        return ext in VIDEO_EXTENSIONS
+    }
 
     private data class BasicVideoMetadata(
         val durationMs: Long = 0L,
@@ -139,6 +146,20 @@ class SafFolderScanner @Inject constructor(
     )
 
     companion object {
+        private val CONTAINER_VIDEO_MIME_TYPES = setOf(
+            "application/x-matroska",
+            "application/vnd.rn-realmedia",
+            "application/vnd.rn-realmedia-vbr",
+            "application/ogg",
+            "application/mp4",
+            "application/mxf",
+        )
+        private val VIDEO_EXTENSIONS = setOf(
+            "mp4", "mkv", "webm", "avi", "mov", "flv", "wmv", "ts", "m2ts",
+            "mts", "mpg", "mpeg", "3gp", "3g2", "m4v", "vob", "ogv", "rm",
+            "rmvb", "asf", "f4v", "divx", "xvid", "mxf", "iso", "wtv",
+        )
+
         fun safFolderId(treeUri: String): String = "saf_${treeUri.hashCode()}"
     }
 }

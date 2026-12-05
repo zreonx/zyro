@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Tag name to build and publish'
         required: false
-        default: 'v1.1.1'
+        default: 'v2.0.0'
         type: string
 
 permissions:
@@ -39,14 +39,18 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
-      - name: Verify tests, Lint, Detekt, and build APKs
+      - name: Verify Detekt, unit tests, and Lint
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest :core:model:test :domain:settings:test :domain:media:test :playback:api:test lintDebug detekt assembleDebug assembleRelease --no-daemon
+          ./gradlew detekt testDebugUnitTest :core:model:test :domain:settings:test :domain:media:test :playback:api:test lintDebug --no-daemon --max-workers=2
+
+      - name: Build debug and release APKs
+        run: |
+          ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --max-workers=2
 
       - name: Prepare release assets and notes
         env:
-          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'v1.0.0' }}
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'v2.0.0' }}
         run: |
           mkdir -p release-assets
           cp app/build/outputs/apk/release/app-release-unsigned.apk "release-assets/zyro-${TAG_NAME}-release-unsigned.apk"
@@ -56,16 +60,15 @@ jobs:
           cat <<EOF > release-notes.md
           # ZYRO ${TAG_NAME} — Play Without Limits.
 
-          Offline-first Android video player built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, Hilt, and Media3 ExoPlayer.
+          Offline-first Android video player built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, Hilt, Media3 ExoPlayer, and NextLib FFmpeg decoders.
 
           ## Highlights
-          - **Brand, Icon & Design System (\`:core:designsystem\`, \`:app\`):** Minimalist dark obsidian adaptive & Android 13+ monochrome launcher icon with a rounded electric-blue play triangle, Gallery Alabaster (light) & Cinema Obsidian (dark) palettes, centralized \`ZyroMotion\` & \`ZyroDimens\` tokens, and unified minimalist library/folders/playlists/settings UI.
-          - **Playback Engine & Cinema Player (\`:playback:*\`, \`:feature:player\`):** Media3 ExoPlayer + \`MediaSessionService\` with background audio/video continuation, custom cinema timeline scrubber with buffered & A-B markers, vignette overlays, frosted HUD meters, speed control (\`0.25x–4.0x\`), sleep timer, A-B repeat, aspect ratio modes, and Picture-in-Picture (PiP).
-          - **Local Media Library & Folders (`:core:media`, `:core:database`, `:feature:home`, `:feature:folders`):** Scoped MediaStore scanning + Storage Access Framework (SAF) folder linking, bounded memory/disk thumbnail cache, search, filters, sorting, Continue Watching, and playback history.
-          - **Playlists (`:feature:playlists`):** Persistent Room-backed playlists with item reordering and queue playback.
-          - **Custom Player & Subtitles (`:feature:player`):** Edge-safe gesture controls (seek, brightness, volume, speed boost, pinch zoom, screen lock), audio/subtitle track selection, external \`.srt\`/\`.vtt\`/\`.ass\`/\`.ttml\` subtitles, sync offset, and font sizing.
-          - **Privacy & Offline Design:** Zero \`INTERNET\` permission, zero \`MANAGE_EXTERNAL_STORAGE\`, and zero bundled FFmpeg binaries.
-            > **Privacy Note:** Hidden Media is a non-encrypted local library visibility filter (not an encrypted vault).
+          - **Icon & Design System (\`:core:designsystem\`, \`:app\`):** Centered, compact rounded electric-blue play triangle adaptive & Android 13+ monochrome launcher icon (\`ZyroBrandMark\`), Gallery Alabaster (light) & Cinema Obsidian (dark) palettes, centralized \`ZyroMotion\` & \`ZyroDimens\` tokens, and expanded minimal \`ZyroIcons\`.
+          - **All-Format Playback & Performance Engine (\`:playback:*\`):** Bundled NextLib FFmpeg decoders (\`nextlib-media3ext:1.7.1-0.9.0\`), async \`MediaCodec\` queueing, fast-startup buffering, \`CLOSEST_SYNC\` seeking, and expanded 26-extension container scanning across local & SAF folders.
+          - **Modernized XPlayer-Style Player & Pro Suite (\`:feature:player\`, \`:playback:session\`):** Scrollable top quick-feature strip, floating Lock & Rotate buttons, symmetric bottom transport deck with centered Play/Pause, real 5-band Equalizer + Bass Boost + Volume Boost (\`LoudnessEnhancer\`), GPU \`RenderEffect\` Visual Enhancer (Contrast, Saturation, Warmth on API 31+), Night Vision comfort overlay, Horizontal Mirror, Mute, Frame Screenshot (\`Pictures/ZYRO\`), and System Wireless Cast / External Display.
+          - **First-Open Permission Prompt, Private Vault & Reorganized Settings (\`:feature:home\`, \`:feature:settings\`):** Prompts for video storage permission on first launch, protects hidden videos inside Private Vault with a salted 4-digit PBKDF2-HMAC-SHA256 PIN, and organizes **Language**, **Show History**, **About**, **Version**, **FAQ**, **Privacy Policy**, and **Legal** under **General**.
+            > **Privacy Note:** Private Vault protects in-app video visibility behind a salted PBKDF2-HMAC-SHA256 PIN (it does not encrypt the underlying video files on disk).
+          - **Offline-First Privacy:** Zero \`INTERNET\` permission and zero \`MANAGE_EXTERNAL_STORAGE\`.
 
           ## Downloads
           - \`zyro-${TAG_NAME}-debug.apk\`: Ready for quick local/test sideloading.
@@ -76,7 +79,7 @@ jobs:
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'v1.0.0' }}
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || 'v2.0.0' }}
         run: |
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release edit "$TAG_NAME" --title "ZYRO ${TAG_NAME}" --notes-file release-notes.md

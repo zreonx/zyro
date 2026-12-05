@@ -23,7 +23,7 @@ private val BrandBadgeBackground = Color(0xFF0A0C12)
 private val BrandPlayBlue = Color(0xFF4D6BFF)
 
 /**
- * Minimal ZYRO dark emblem with a generously rounded blue play triangle matching the launcher icon.
+ * Minimal ZYRO dark emblem with a centered, slightly smaller rounded blue play triangle.
  */
 @Composable
 fun ZyroBrandMark(
@@ -53,7 +53,7 @@ fun ZyroBrandMark(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.fillMaxSize(if (showBadgeContainer) 0.72f else 0.92f)) {
+        Canvas(modifier = Modifier.fillMaxSize(if (showBadgeContainer) 0.68f else 0.88f)) {
             val scaleX = this.size.width / 48f
             val scaleY = this.size.height / 48f
 
@@ -61,12 +61,12 @@ fun ZyroBrandMark(
             fun y(v: Float) = v * scaleY
 
             val playPath = Path().apply {
-                moveTo(x(8.0f), y(11.5f))
-                quadraticTo(x(8.0f), y(3.0f), x(15.39f), y(7.2f))
-                lineTo(x(37.61f), y(19.8f))
-                quadraticTo(x(45.0f), y(24.0f), x(37.61f), y(28.2f))
-                lineTo(x(15.39f), y(40.8f))
-                quadraticTo(x(8.0f), y(45.0f), x(8.0f), y(36.5f))
+                moveTo(x(11.5f), y(14.1f))
+                quadraticTo(x(11.5f), y(7.5f), x(17.21f), y(10.81f))
+                lineTo(x(34.29f), y(20.69f))
+                quadraticTo(x(40.0f), y(24.0f), x(34.29f), y(27.31f))
+                lineTo(x(17.21f), y(37.19f))
+                quadraticTo(x(11.5f), y(40.5f), x(11.5f), y(33.9f))
                 close()
             }
             drawPath(path = playPath, color = accentColor)

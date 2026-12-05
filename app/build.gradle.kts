@@ -11,8 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "com.zyro"
-        versionCode = 4
-        versionName = "1.1.1"
+        versionCode = 5
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "com.zyro.ZyroTestRunner"
     }

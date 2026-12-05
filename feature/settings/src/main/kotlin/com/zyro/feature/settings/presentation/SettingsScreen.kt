@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zyro.core.designsystem.component.ZyroBadge
-import com.zyro.core.designsystem.component.ZyroBrandMark
 import com.zyro.core.designsystem.component.ZyroCard
 import com.zyro.core.designsystem.component.ZyroDivider
 import com.zyro.core.designsystem.component.ZyroIconBadge
@@ -40,22 +39,28 @@ import com.zyro.core.designsystem.component.ZyroTopBar
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.core.model.ThemeMode
+import com.zyro.feature.settings.presentation.components.GeneralSettingsSheet
 import com.zyro.feature.settings.presentation.components.GesturePreferencesSheet
-import com.zyro.feature.settings.presentation.components.HiddenMediaSheet
 import com.zyro.feature.settings.presentation.components.PlayerPreferencesSheet
+import com.zyro.feature.settings.presentation.components.SettingsEqualizerSheet
+import com.zyro.feature.settings.presentation.components.SettingsVisualEnhancerSheet
 import com.zyro.feature.settings.presentation.components.SubtitleStyleSheet
+import com.zyro.feature.settings.presentation.components.VaultPinSheet
 
 private const val SETTINGS_BADGE_SIZE_DP = 36
 private const val SETTINGS_ICON_SIZE_DP = 18
 private const val CHEVRON_ICON_SIZE_DP = 18
-private const val ABOUT_BRAND_SIZE_DP = 42
 private const val PERCENT_MULTIPLIER = 100
+private const val BASE_VOLUME_PERCENT = 100
+private const val APP_VERSION_NAME = "2.0.0"
 
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
     onEvent: (SettingsUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSystemCast: () -> Unit = {},
+    onOpenPlayer: () -> Unit = {},
 ) {
     val isDynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
@@ -66,7 +71,7 @@ fun SettingsScreen(
     ) {
         ZyroTopBar(
             title = "Settings",
-            subtitle = "Appearance, playback, gestures, subtitles, and privacy",
+            subtitle = "Appearance, playback pro tools, vault, and general",
         )
 
         if (uiState.isScanningLibrary) {
@@ -109,27 +114,37 @@ fun SettingsScreen(
                 }
 
                 item(key = "playback_section") {
-                    PlaybackAndMediaSection(
+                    PlaybackAndProSection(
                         uiState = uiState,
                         onEvent = onEvent,
                     )
                 }
 
-                item(key = "privacy_storage_section") {
-                    PrivacyAndStorageSection(
-                        hiddenCount = uiState.hiddenMedia.size,
+                item(key = "library_vault_section") {
+                    LibraryAndVaultSection(
+                        uiState = uiState,
                         onEvent = onEvent,
+                        onOpenSystemCast = onOpenSystemCast,
                     )
                 }
 
-                item(key = "about_section") {
-                    AboutSection()
+                item(key = "general_section") {
+                    GeneralSection(
+                        uiState = uiState,
+                        onOpenGeneral = {
+                            onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.GENERAL))
+                        },
+                    )
                 }
             }
         }
     }
 
-    SettingsActiveSheet(uiState = uiState, onEvent = onEvent)
+    SettingsActiveSheet(
+        uiState = uiState,
+        onEvent = onEvent,
+        onOpenPlayer = onOpenPlayer,
+    )
 }
 
 @Composable
@@ -229,27 +244,52 @@ private fun AppearanceSection(
 }
 
 @Composable
-private fun PlaybackAndMediaSection(
+private fun PlaybackAndProSection(
     uiState: SettingsUiState,
     onEvent: (SettingsUiEvent) -> Unit,
 ) {
     val playerPrefs = uiState.settings.player
+    val eqPrefs = uiState.settings.equalizer
+    val visualPrefs = uiState.settings.visualEnhancer
     val gesturePrefs = uiState.settings.gestures
     val subtitlePrefs = uiState.settings.subtitles
 
     Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
         ZyroSectionHeader(
-            title = "Player & Library",
-            subtitle = "Playback defaults, gestures, subtitles, and local indexing",
+            title = "Player & Pro Features",
+            subtitle = "All-format decoder, audio DSP, picture enhancer, gestures, and subtitles",
         )
         ZyroCard(contentPadding = PaddingValues(0.dp)) {
             ZyroListRow(
                 title = "Player & Playback",
-                subtitle = "${playerPrefs.defaultSpeed}x • ${playerPrefs.defaultAspectRatio.name} • " +
+                subtitle = "${playerPrefs.decoderMode.displayName} • ${playerPrefs.defaultSpeed}x • " +
                     "${playerPrefs.seekStepSeconds}s skip",
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Play) },
                 trailing = { Chevron() },
                 onClick = { onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.PLAYER)) },
+            )
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+            ZyroListRow(
+                title = "Audio Equalizer & Boost",
+                subtitle = if (eqPrefs.enabled) {
+                    "${eqPrefs.preset.displayName} • ${BASE_VOLUME_PERCENT + eqPrefs.volumeBoostPercent}% volume"
+                } else {
+                    "Off • 5-band EQ & loudness boost"
+                },
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Equalizer) },
+                trailing = { Chevron() },
+                onClick = { onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.EQUALIZER)) },
+            )
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+            ZyroListRow(
+                title = "Visual Enhancer",
+                subtitle = "${visualPrefs.preset.displayName}" +
+                    if (visualPrefs.nightModeEnabled) " • Night Vision" else "",
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Sparkles) },
+                trailing = { Chevron() },
+                onClick = {
+                    onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.VISUAL_ENHANCER))
+                },
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
@@ -272,54 +312,53 @@ private fun PlaybackAndMediaSection(
                 trailing = { Chevron() },
                 onClick = { onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.SUBTITLES)) },
             )
+        }
+    }
+}
+
+@Composable
+private fun LibraryAndVaultSection(
+    uiState: SettingsUiState,
+    onEvent: (SettingsUiEvent) -> Unit,
+    onOpenSystemCast: () -> Unit,
+) {
+    val hiddenCount = uiState.hiddenMedia.size
+    val pinConfigured = uiState.settings.vault.isPinEnabled
+
+    Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
+        ZyroSectionHeader(
+            title = "Library & Vault",
+            subtitle = "Private vault, wireless casting, media scanning, and cache",
+        )
+        ZyroCard(contentPadding = PaddingValues(0.dp)) {
+            ZyroListRow(
+                title = "Private Vault",
+                subtitle = "$hiddenCount hidden video(s) • " +
+                    if (pinConfigured) "PIN locked" else "Set a 4-digit PIN",
+                leadingContent = {
+                    SettingsRowBadge(
+                        icon = ZyroIcons.Vault,
+                        iconTint = ZyroTheme.colors.accent,
+                        containerColor = ZyroTheme.colors.accentContainer,
+                    )
+                },
+                trailing = { Chevron() },
+                onClick = { onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.VAULT)) },
+            )
+            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
+            ZyroListRow(
+                title = "Cast & Wireless Display",
+                subtitle = "Smart View, Miracast & external display settings",
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Cast) },
+                trailing = { Chevron() },
+                onClick = onOpenSystemCast,
+            )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
                 title = "Rescan Media Library",
                 subtitle = "Refresh MediaStore & SAF folders now",
                 leadingContent = { SettingsRowBadge(icon = ZyroIcons.Refresh) },
                 onClick = { onEvent(SettingsUiEvent.OnRescanLibrary) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun PrivacyAndStorageSection(
-    hiddenCount: Int,
-    onEvent: (SettingsUiEvent) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
-        ZyroSectionHeader(
-            title = "Privacy & Storage",
-            subtitle = "Offline-only architecture without telemetry",
-        )
-        ZyroCard(contentPadding = PaddingValues(0.dp)) {
-            ZyroListRow(
-                title = "Privacy",
-                subtitle = "No accounts, ads, analytics, or INTERNET permission",
-                leadingContent = {
-                    SettingsRowBadge(
-                        icon = ZyroIcons.Shield,
-                        iconTint = ZyroTheme.colors.success,
-                    )
-                },
-                trailing = {
-                    ZyroBadge(
-                        text = "Offline Only",
-                        containerColor = ZyroTheme.colors.surfaceSubtle,
-                        contentColor = ZyroTheme.colors.success,
-                    )
-                },
-            )
-            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
-            ZyroListRow(
-                title = "Hidden Media",
-                subtitle = "$hiddenCount hidden video(s) • Excluded from library (not encrypted)",
-                leadingContent = { SettingsRowBadge(icon = ZyroIcons.EyeOff) },
-                trailing = { Chevron() },
-                onClick = {
-                    onEvent(SettingsUiEvent.OnOpenSheet(SettingsCategorySheet.HIDDEN_MEDIA))
-                },
             )
             ZyroDivider(color = ZyroTheme.colors.borderSubtle)
             ZyroListRow(
@@ -333,23 +372,32 @@ private fun PrivacyAndStorageSection(
 }
 
 @Composable
-private fun AboutSection() {
+private fun GeneralSection(
+    uiState: SettingsUiState,
+    onOpenGeneral: () -> Unit,
+) {
+    val general = uiState.settings.general
     Column(verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
-        ZyroSectionHeader(title = "About")
+        ZyroSectionHeader(title = "General")
         ZyroCard(contentPadding = PaddingValues(0.dp)) {
             ZyroListRow(
-                title = "ZYRO",
-                subtitle = "Play Without Limits. • Offline Video Player",
-                leadingContent = {
-                    ZyroBrandMark(size = ABOUT_BRAND_SIZE_DP.dp)
-                },
+                title = "General",
+                subtitle = "${general.language.displayName} • About, Version, FAQ, Privacy Policy & Legal",
+                leadingContent = { SettingsRowBadge(icon = ZyroIcons.Info) },
                 trailing = {
-                    ZyroBadge(
-                        text = "v1.1.1",
-                        containerColor = ZyroTheme.colors.surfaceSubtle,
-                        contentColor = ZyroTheme.colors.textSecondary,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
+                    ) {
+                        ZyroBadge(
+                            text = "v$APP_VERSION_NAME",
+                            containerColor = ZyroTheme.colors.surfaceSubtle,
+                            contentColor = ZyroTheme.colors.textSecondary,
+                        )
+                        Chevron()
+                    }
                 },
+                onClick = onOpenGeneral,
             )
         }
         Spacer(modifier = Modifier.height(ZyroTheme.spacing.xs))
@@ -385,11 +433,22 @@ private fun Chevron() {
 private fun SettingsActiveSheet(
     uiState: SettingsUiState,
     onEvent: (SettingsUiEvent) -> Unit,
+    onOpenPlayer: () -> Unit,
 ) {
     when (uiState.activeSheet) {
         SettingsCategorySheet.PLAYER -> PlayerPreferencesSheet(
             prefs = uiState.settings.player,
             onUpdate = { onEvent(SettingsUiEvent.OnUpdatePlayerPreferences(it)) },
+            onDismiss = { onEvent(SettingsUiEvent.OnDismissSheet) },
+        )
+        SettingsCategorySheet.EQUALIZER -> SettingsEqualizerSheet(
+            prefs = uiState.settings.equalizer,
+            onUpdate = { onEvent(SettingsUiEvent.OnUpdateEqualizerPreferences(it)) },
+            onDismiss = { onEvent(SettingsUiEvent.OnDismissSheet) },
+        )
+        SettingsCategorySheet.VISUAL_ENHANCER -> SettingsVisualEnhancerSheet(
+            prefs = uiState.settings.visualEnhancer,
+            onUpdate = { onEvent(SettingsUiEvent.OnUpdateVisualEnhancerPreferences(it)) },
             onDismiss = { onEvent(SettingsUiEvent.OnDismissSheet) },
         )
         SettingsCategorySheet.GESTURES -> GesturePreferencesSheet(
@@ -402,9 +461,26 @@ private fun SettingsActiveSheet(
             onUpdate = { onEvent(SettingsUiEvent.OnUpdateSubtitlePreferences(it)) },
             onDismiss = { onEvent(SettingsUiEvent.OnDismissSheet) },
         )
-        SettingsCategorySheet.HIDDEN_MEDIA -> HiddenMediaSheet(
-            items = uiState.hiddenMedia,
-            onUnhide = { onEvent(SettingsUiEvent.OnUnhideMedia(it)) },
+        SettingsCategorySheet.VAULT -> VaultPinSheet(
+            vaultPrefs = uiState.settings.vault,
+            hiddenItems = uiState.hiddenMedia,
+            isUnlocked = uiState.isVaultUnlocked,
+            vaultError = uiState.vaultError,
+            onUnlockWithPin = { pin -> onEvent(SettingsUiEvent.OnUnlockVault(pin)) },
+            onSetupPin = { pin -> onEvent(SettingsUiEvent.OnSetupVaultPin(pin)) },
+            onClearPin = { onEvent(SettingsUiEvent.OnClearVaultPin) },
+            onClearError = { onEvent(SettingsUiEvent.OnClearVaultError) },
+            onPlayVaultVideo = { video ->
+                onEvent(SettingsUiEvent.OnPlayVaultVideo(video))
+                onOpenPlayer()
+            },
+            onRestoreVideo = { id -> onEvent(SettingsUiEvent.OnUnhideMedia(id)) },
+            onDismiss = { onEvent(SettingsUiEvent.OnDismissSheet) },
+        )
+        SettingsCategorySheet.GENERAL -> GeneralSettingsSheet(
+            prefs = uiState.settings.general,
+            versionName = APP_VERSION_NAME,
+            onUpdate = { onEvent(SettingsUiEvent.OnUpdateGeneralPreferences(it)) },
             onDismiss = { onEvent(SettingsUiEvent.OnDismissSheet) },
         )
         SettingsCategorySheet.NONE -> Unit

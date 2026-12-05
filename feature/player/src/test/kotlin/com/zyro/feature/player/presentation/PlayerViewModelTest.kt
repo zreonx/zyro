@@ -3,17 +3,25 @@ package com.zyro.feature.player.presentation
 import android.view.SurfaceView
 import com.zyro.core.common.playback.VideoSurfaceBinder
 import com.zyro.core.model.AppSettings
+import com.zyro.core.model.EqualizerPreferences
+import com.zyro.core.model.EqualizerPreset
+import com.zyro.core.model.GeneralPreferences
 import com.zyro.core.model.GesturePreferences
 import com.zyro.core.model.PlayerPreferences
 import com.zyro.core.model.SubtitleStylePreferences
+import com.zyro.core.model.VaultPreferences
 import com.zyro.core.model.VideoAspectRatioMode
+import com.zyro.core.model.VisualEnhancerPreferences
 import com.zyro.core.testing.MainDispatcherRule
 import com.zyro.domain.media.PlaybackProgressRepository
 import com.zyro.domain.media.SavePlaybackProgressUseCase
 import com.zyro.domain.media.SubtitleMediaPreference
 import com.zyro.domain.settings.ObserveAppSettingsUseCase
 import com.zyro.domain.settings.SettingsRepository
+import com.zyro.domain.settings.UpdateEqualizerPreferencesUseCase
+import com.zyro.domain.settings.UpdatePlayerPreferencesUseCase
 import com.zyro.domain.settings.UpdateSubtitleStylePreferencesUseCase
+import com.zyro.domain.settings.UpdateVisualEnhancerPreferencesUseCase
 import com.zyro.playback.api.AbRepeatRange
 import com.zyro.playback.api.PlaybackController
 import com.zyro.playback.api.PlaybackMediaItem
@@ -50,7 +58,10 @@ class PlayerViewModelTest {
             playbackController = controller,
             videoSurfaceBinder = binder,
             observeAppSettings = ObserveAppSettingsUseCase(settingsRepo),
+            updatePlayerPreferences = UpdatePlayerPreferencesUseCase(settingsRepo),
             updateSubtitleStylePreferences = UpdateSubtitleStylePreferencesUseCase(settingsRepo),
+            updateEqualizerPreferences = UpdateEqualizerPreferencesUseCase(settingsRepo),
+            updateVisualEnhancerPreferences = UpdateVisualEnhancerPreferencesUseCase(settingsRepo),
             savePlaybackProgress = SavePlaybackProgressUseCase(progressRepo),
         )
 
@@ -78,6 +89,23 @@ class PlayerViewModelTest {
 
             viewModel.onEvent(PlayerUiEvent.OnToggleBackgroundPlayback)
             assertFalse(viewModel.uiState.value.playbackState.isBackgroundPlaybackEnabled)
+
+            viewModel.onEvent(PlayerUiEvent.OnToggleMute)
+            assertTrue(viewModel.uiState.value.playbackState.isMuted)
+
+            viewModel.onEvent(PlayerUiEvent.OnToggleNightMode)
+            assertTrue(viewModel.uiState.value.visualEnhancer.nightModeEnabled)
+
+            viewModel.onEvent(PlayerUiEvent.OnToggleMirror)
+            assertTrue(viewModel.uiState.value.visualEnhancer.mirrorHorizontal)
+
+            viewModel.onEvent(
+                PlayerUiEvent.OnUpdateEqualizer {
+                    it.copy(enabled = true, preset = EqualizerPreset.CINEMA)
+                },
+            )
+            assertTrue(viewModel.uiState.value.equalizer.enabled)
+            assertEquals(EqualizerPreset.CINEMA, viewModel.uiState.value.equalizer.preset)
 
             viewModel.onEvent(PlayerUiEvent.OnToggleLock)
             assertTrue(viewModel.uiState.value.isLocked)
@@ -119,6 +147,22 @@ class PlayerViewModelTest {
             transform: (SubtitleStylePreferences) -> SubtitleStylePreferences,
         ) {
             state.value = state.value.copy(subtitles = transform(state.value.subtitles))
+        }
+        override suspend fun updateEqualizerPreferences(
+            transform: (EqualizerPreferences) -> EqualizerPreferences,
+        ) {
+            state.value = state.value.copy(equalizer = transform(state.value.equalizer))
+        }
+        override suspend fun updateVisualEnhancerPreferences(
+            transform: (VisualEnhancerPreferences) -> VisualEnhancerPreferences,
+        ) {
+            state.value = state.value.copy(visualEnhancer = transform(state.value.visualEnhancer))
+        }
+        override suspend fun updateGeneralPreferences(transform: (GeneralPreferences) -> GeneralPreferences) {
+            state.value = state.value.copy(general = transform(state.value.general))
+        }
+        override suspend fun updateVaultPreferences(transform: (VaultPreferences) -> VaultPreferences) {
+            state.value = state.value.copy(vault = transform(state.value.vault))
         }
     }
 
@@ -214,6 +258,12 @@ class PlayerViewModelTest {
         }
         override fun setAudioOnlyMode(enabled: Boolean) {
             _state.value = _state.value.copy(isAudioOnlyMode = enabled)
+        }
+        override fun setMuted(muted: Boolean) {
+            _state.value = _state.value.copy(isMuted = muted)
+        }
+        override fun toggleMute() {
+            setMuted(!_state.value.isMuted)
         }
         override fun setSleepTimer(durationMs: Long?) {
             _state.value = _state.value.copy(sleepTimerRemainingMs = durationMs)

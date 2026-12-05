@@ -2,6 +2,7 @@ package com.zyro.feature.home.presentation
 
 import android.graphics.Bitmap
 import com.zyro.core.common.media.VideoThumbnailLoader
+import com.zyro.core.model.AppSettings
 import com.zyro.core.testing.MainDispatcherRule
 import com.zyro.domain.media.AddMediaToPlaylistUseCase
 import com.zyro.domain.media.ClearHistoryUseCase
@@ -23,6 +24,9 @@ import com.zyro.domain.media.ScanMediaLibraryUseCase
 import com.zyro.domain.media.ToggleFavoriteUseCase
 import com.zyro.domain.media.VideoFolder
 import com.zyro.domain.media.VideoMedia
+import com.zyro.domain.settings.ObserveAppSettingsUseCase
+import com.zyro.domain.settings.SettingsRepository
+import com.zyro.domain.settings.UpdateGeneralPreferencesUseCase
 import com.zyro.playback.api.PlaybackController
 import com.zyro.playback.api.PlaybackMediaItem
 import io.mockk.coEvery
@@ -75,6 +79,7 @@ class HomeViewModelTest {
             coEvery { observePlaylistDetail(any()) } returns MutableStateFlow<PlaylistDetail?>(null)
         }
         val hiddenRepo = mockk<com.zyro.domain.media.HiddenMediaRepository>(relaxed = true)
+        val settingsRepo = FakeSettingsRepo()
         val loader = object : VideoThumbnailLoader {
             override suspend fun loadThumbnail(uri: String, modifiedEpochSec: Long): Bitmap? = null
             override fun clearCaches() = Unit
@@ -85,6 +90,8 @@ class HomeViewModelTest {
             observeContinueWatching = ObserveContinueWatchingUseCase(mediaRepo),
             observeRecentHistory = ObserveRecentHistoryUseCase(mediaRepo),
             observePlaylists = ObservePlaylistsUseCase(playlistRepo),
+            observeAppSettings = ObserveAppSettingsUseCase(settingsRepo),
+            updateGeneralPreferences = UpdateGeneralPreferencesUseCase(settingsRepo),
             scanMediaLibrary = ScanMediaLibraryUseCase(mediaRepo),
             toggleFavorite = ToggleFavoriteUseCase(mediaRepo),
             clearHistory = ClearHistoryUseCase(mediaRepo),
@@ -98,6 +105,10 @@ class HomeViewModelTest {
         val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect()
         }
+
+        assertTrue(viewModel.uiState.value.isSettingsLoaded)
+        viewModel.onEvent(HomeUiEvent.OnMarkInitialPermissionPrompted)
+        assertTrue(viewModel.uiState.value.hasPromptedInitialPermission)
 
         viewModel.onEvent(HomeUiEvent.OnToggleSearch)
         assertTrue(viewModel.uiState.value.isSearchVisible)
@@ -128,6 +139,36 @@ class HomeViewModelTest {
         coVerify(exactly = 1) { hiddenRepo.hideMedia(listOf("content://1")) }
 
         collectJob.cancel()
+    }
+
+    private class FakeSettingsRepo : SettingsRepository {
+        private val state = MutableStateFlow(AppSettings())
+        override val appSettings: Flow<AppSettings> = state
+        override suspend fun updatePlayerPreferences(
+            transform: (com.zyro.core.model.PlayerPreferences) -> com.zyro.core.model.PlayerPreferences,
+        ) = Unit
+        override suspend fun updateGesturePreferences(
+            transform: (com.zyro.core.model.GesturePreferences) -> com.zyro.core.model.GesturePreferences,
+        ) = Unit
+        override suspend fun updateSubtitleStylePreferences(
+            transform: (com.zyro.core.model.SubtitleStylePreferences) -> com.zyro.core.model.SubtitleStylePreferences,
+        ) = Unit
+        override suspend fun updateEqualizerPreferences(
+            transform: (com.zyro.core.model.EqualizerPreferences) -> com.zyro.core.model.EqualizerPreferences,
+        ) = Unit
+        override suspend fun updateVisualEnhancerPreferences(
+            transform: (
+                com.zyro.core.model.VisualEnhancerPreferences,
+            ) -> com.zyro.core.model.VisualEnhancerPreferences,
+        ) = Unit
+        override suspend fun updateGeneralPreferences(
+            transform: (com.zyro.core.model.GeneralPreferences) -> com.zyro.core.model.GeneralPreferences,
+        ) {
+            state.value = state.value.copy(general = transform(state.value.general))
+        }
+        override suspend fun updateVaultPreferences(
+            transform: (com.zyro.core.model.VaultPreferences) -> com.zyro.core.model.VaultPreferences,
+        ) = Unit
     }
 
     private class FakeMediaLibraryRepository(initial: List<VideoMedia>) : MediaLibraryRepository {

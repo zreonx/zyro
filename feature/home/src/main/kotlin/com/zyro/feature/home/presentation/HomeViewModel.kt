@@ -19,6 +19,8 @@ import com.zyro.domain.media.SortOrder
 import com.zyro.domain.media.ToggleFavoriteUseCase
 import com.zyro.domain.media.VideoMedia
 import com.zyro.domain.media.VideoSortField
+import com.zyro.domain.settings.ObserveAppSettingsUseCase
+import com.zyro.domain.settings.UpdateGeneralPreferencesUseCase
 import com.zyro.playback.api.PlaybackController
 import com.zyro.playback.api.PlaybackMediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,6 +43,8 @@ class HomeViewModel @Inject constructor(
     observeContinueWatching: ObserveContinueWatchingUseCase,
     observeRecentHistory: ObserveRecentHistoryUseCase,
     observePlaylists: ObservePlaylistsUseCase,
+    observeAppSettings: ObserveAppSettingsUseCase,
+    private val updateGeneralPreferences: UpdateGeneralPreferencesUseCase,
     private val scanMediaLibrary: ScanMediaLibraryUseCase,
     private val toggleFavorite: ToggleFavoriteUseCase,
     private val clearHistory: ClearHistoryUseCase,
@@ -52,15 +57,22 @@ class HomeViewModel @Inject constructor(
 
     private val localState = MutableStateFlow(HomeLocalState())
 
-    val uiState: StateFlow<HomeUiState> = combine(
+    private val libraryDataFlow = combine(
         observeLibraryVideos(),
         observeContinueWatching(),
         observeRecentHistory(),
         observePlaylists(),
+    ) { allVideos, continueWatching, history, playlists ->
+        LibrarySnapshot(allVideos, continueWatching, history, playlists)
+    }
+
+    val uiState: StateFlow<HomeUiState> = combine(
+        libraryDataFlow,
+        observeAppSettings().map { it.general },
         localState,
-    ) { allVideos, continueWatching, history, playlists, local ->
+    ) { snapshot, generalPrefs, local ->
         val filteredSorted = MediaSortFilterEngine.apply(
-            videos = allVideos,
+            videos = snapshot.allVideos,
             searchQuery = local.searchQuery,
             filter = local.selectedFilter,
             sortField = local.sortField,
@@ -68,9 +80,9 @@ class HomeViewModel @Inject constructor(
         )
         HomeUiState(
             videos = filteredSorted,
-            continueWatching = continueWatching,
-            recentHistory = history,
-            playlists = playlists,
+            continueWatching = snapshot.continueWatching,
+            recentHistory = snapshot.history,
+            playlists = snapshot.playlists,
             searchQuery = local.searchQuery,
             isSearchVisible = local.isSearchVisible,
             selectedFilter = local.selectedFilter,
@@ -79,6 +91,9 @@ class HomeViewModel @Inject constructor(
             viewMode = local.viewMode,
             isScanning = local.isScanning,
             hasStoragePermission = local.hasStoragePermission,
+            showHistory = generalPrefs.showHistory,
+            hasPromptedInitialPermission = generalPrefs.hasPromptedInitialPermission,
+            isSettingsLoaded = true,
             selectedIds = local.selectedIds,
             detailsTarget = local.detailsTarget,
             playlistTargetIds = local.playlistTargetIds,
@@ -105,6 +120,9 @@ class HomeViewModel @Inject constructor(
             HomeUiEvent.OnToggleViewMode -> toggleViewMode()
             HomeUiEvent.OnRescanLibrary -> triggerScan()
             is HomeUiEvent.OnPermissionResult -> handlePermissionResult(event.granted)
+            HomeUiEvent.OnMarkInitialPermissionPrompted -> viewModelScope.launch {
+                updateGeneralPreferences { it.copy(hasPromptedInitialPermission = true) }
+            }
             is HomeUiEvent.OnVideosPicked -> handleVideosPicked(event.items)
             is HomeUiEvent.OnPlayVideo -> playVideoInQueue(event.video, event.queueSource)
             else -> handleSecondaryEvent(event)
@@ -292,6 +310,13 @@ class HomeViewModel @Inject constructor(
         title = title,
         mimeType = mimeType,
         durationMs = durationMs,
+    )
+
+    private data class LibrarySnapshot(
+        val allVideos: List<VideoMedia>,
+        val continueWatching: List<VideoMedia>,
+        val history: List<VideoMedia>,
+        val playlists: List<com.zyro.domain.media.PlaylistSummary>,
     )
 
     private data class HomeLocalState(

@@ -4,10 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zyro.core.common.playback.VideoSurfaceBinder
 import com.zyro.core.model.AppSettings
+import com.zyro.core.model.DecoderMode
 import com.zyro.core.model.VideoAspectRatioMode
 import com.zyro.domain.media.SavePlaybackProgressUseCase
 import com.zyro.domain.settings.ObserveAppSettingsUseCase
+import com.zyro.domain.settings.UpdateEqualizerPreferencesUseCase
+import com.zyro.domain.settings.UpdatePlayerPreferencesUseCase
 import com.zyro.domain.settings.UpdateSubtitleStylePreferencesUseCase
+import com.zyro.domain.settings.UpdateVisualEnhancerPreferencesUseCase
 import com.zyro.playback.api.PlaybackController
 import com.zyro.playback.api.PlaybackState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,12 +37,15 @@ private const val MAX_ZOOM_SCALE = 3.0f
 private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 @HiltViewModel
-@Suppress("TooManyFunctions")
+@Suppress("LongParameterList", "TooManyFunctions")
 class PlayerViewModel @Inject constructor(
     private val playbackController: PlaybackController,
     val videoSurfaceBinder: VideoSurfaceBinder,
     observeAppSettings: ObserveAppSettingsUseCase,
+    private val updatePlayerPreferences: UpdatePlayerPreferencesUseCase,
     private val updateSubtitleStylePreferences: UpdateSubtitleStylePreferencesUseCase,
+    private val updateEqualizerPreferences: UpdateEqualizerPreferencesUseCase,
+    private val updateVisualEnhancerPreferences: UpdateVisualEnhancerPreferencesUseCase,
     private val savePlaybackProgress: SavePlaybackProgressUseCase,
 ) : ViewModel() {
 
@@ -59,6 +66,8 @@ class PlayerViewModel @Inject constructor(
             playerPreferences = settings.player,
             gesturePreferences = settings.gestures,
             subtitleStyle = settings.subtitles,
+            equalizer = settings.equalizer,
+            visualEnhancer = settings.visualEnhancer,
             areControlsVisible = interaction.areControlsVisible || playbackState.error != null,
             isScrubbing = interaction.isScrubbing,
             scrubPositionMs = interaction.scrubPositionMs,
@@ -67,6 +76,7 @@ class PlayerViewModel @Inject constructor(
             zoomScale = interaction.zoomScale,
             activeSheet = interaction.activeSheet,
             hudFeedback = interaction.hudFeedback,
+            captureTrigger = interaction.captureTrigger,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -134,12 +144,24 @@ class PlayerViewModel @Inject constructor(
             is PlayerUiEvent.OnSelectAspectRatio -> selectAspectRatio(event.mode)
             PlayerUiEvent.OnCycleAspectRatio -> cycleAspectRatio()
             is PlayerUiEvent.OnPinchZoomChanged -> updateZoomScale(event.scale)
-            else -> handlePlaybackOrGestureEvent(event)
+            else -> handleProOrGestureEvent(event)
         }
     }
 
-    private fun handlePlaybackOrGestureEvent(event: PlayerUiEvent) {
+    private fun handleProOrGestureEvent(event: PlayerUiEvent) {
         when (event) {
+            is PlayerUiEvent.OnSelectDecoderMode -> selectDecoderMode(event.mode)
+            is PlayerUiEvent.OnUpdateEqualizer -> viewModelScope.launch {
+                updateEqualizerPreferences(event.transform)
+            }
+            is PlayerUiEvent.OnUpdateVisualEnhancer -> viewModelScope.launch {
+                updateVisualEnhancerPreferences(event.transform)
+            }
+            PlayerUiEvent.OnToggleNightMode -> toggleNightMode()
+            PlayerUiEvent.OnToggleMirror -> toggleMirror()
+            PlayerUiEvent.OnToggleMute -> toggleMute()
+            PlayerUiEvent.OnRequestScreenshot -> requestScreenshot()
+            is PlayerUiEvent.OnScreenshotResult -> handleScreenshotResult(event.saved)
             is PlayerUiEvent.OnGestureSeekPreview,
             is PlayerUiEvent.OnGestureSeekCommit,
             is PlayerUiEvent.OnDoubleTapSeek,
@@ -148,6 +170,12 @@ class PlayerViewModel @Inject constructor(
             PlayerUiEvent.OnStartSpeedBoost,
             PlayerUiEvent.OnEndSpeedBoost,
             -> handleGestureEvent(event)
+            else -> handleTrackOrTransportEvent(event)
+        }
+    }
+
+    private fun handleTrackOrTransportEvent(event: PlayerUiEvent) {
+        when (event) {
             is PlayerUiEvent.OnSelectAudioTrack,
             is PlayerUiEvent.OnSelectSubtitleTrack,
             is PlayerUiEvent.OnSetSubtitlesEnabled,
@@ -251,6 +279,49 @@ class PlayerViewModel @Inject constructor(
     fun onPlayerSurfaceLeft() {
         persistProgressSnapshot(playbackController.state.value, recordHistory = false)
         videoSurfaceBinder.onPlayerSurfaceLeft()
+    }
+
+    private fun selectDecoderMode(mode: DecoderMode) {
+        viewModelScope.launch {
+            updatePlayerPreferences { it.copy(decoderMode = mode) }
+        }
+        showHud(PlayerHudFeedback.Message("Decoder: ${mode.displayName} (next session)"), autoClear = true)
+        resetAutoHideIfVisible()
+    }
+
+    private fun toggleNightMode() {
+        val next = !uiState.value.visualEnhancer.nightModeEnabled
+        viewModelScope.launch {
+            updateVisualEnhancerPreferences { it.copy(nightModeEnabled = next) }
+        }
+        showHud(PlayerHudFeedback.Message(if (next) "Night mode on" else "Night mode off"), autoClear = true)
+        resetAutoHideIfVisible()
+    }
+
+    private fun toggleMirror() {
+        val next = !uiState.value.visualEnhancer.mirrorHorizontal
+        viewModelScope.launch {
+            updateVisualEnhancerPreferences { it.copy(mirrorHorizontal = next) }
+        }
+        showHud(PlayerHudFeedback.Message(if (next) "Mirror flipped" else "Mirror normal"), autoClear = true)
+        resetAutoHideIfVisible()
+    }
+
+    private fun toggleMute() {
+        playbackController.toggleMute()
+        val nowMuted = playbackController.state.value.isMuted
+        showHud(PlayerHudFeedback.Message(if (nowMuted) "Muted" else "Unmuted"), autoClear = true)
+        resetAutoHideIfVisible()
+    }
+
+    private fun requestScreenshot() {
+        interactionState.update { it.copy(captureTrigger = it.captureTrigger + 1) }
+        resetAutoHideIfVisible()
+    }
+
+    private fun handleScreenshotResult(saved: Boolean) {
+        val text = if (saved) "Screenshot saved to Pictures/ZYRO" else "Unable to capture frame"
+        showHud(PlayerHudFeedback.Message(text), autoClear = true)
     }
 
     private fun startSpeedBoost() {
@@ -422,5 +493,6 @@ class PlayerViewModel @Inject constructor(
         val zoomScale: Float = 1f,
         val activeSheet: PlayerSheet = PlayerSheet.NONE,
         val hudFeedback: PlayerHudFeedback? = null,
+        val captureTrigger: Int = 0,
     )
 }

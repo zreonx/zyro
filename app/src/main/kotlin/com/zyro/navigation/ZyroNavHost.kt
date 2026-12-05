@@ -70,7 +70,9 @@ fun ZyroNavHost(
         playlistsScreen(
             onOpenPlayer = { navController.navigateToPlayer() },
         )
-        settingsScreen()
+        settingsScreen(
+            onOpenPlayer = { navController.navigateToPlayer() },
+        )
         playerScreen(
             onBack = { navController.popBackStack() },
             isInPipMode = isInPipMode,

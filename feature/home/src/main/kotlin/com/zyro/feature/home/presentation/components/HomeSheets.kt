@@ -198,9 +198,9 @@ fun HomeMediaDetailsSheet(
             onClick = onAddToPlaylist,
         )
         ZyroListRow(
-            title = "Hide from Library",
-            subtitle = "Hides from ordinary views (not encrypted)",
-            leadingIcon = ZyroIcons.EyeOff,
+            title = "Move to Private Vault",
+            subtitle = "Hides from library inside PIN-protected vault",
+            leadingIcon = ZyroIcons.Vault,
             onClick = onHide,
         )
     }

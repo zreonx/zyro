@@ -18,6 +18,7 @@ data class PlayerPreferences(
     val resumePlaybackEnabled: Boolean = true,
     val backgroundPlaybackDefault: Boolean = true,
     val seekStepSeconds: Int = 10,
+    val decoderMode: DecoderMode = DecoderMode.AUTO,
 )
 
 data class GesturePreferences(
@@ -45,4 +46,8 @@ data class AppSettings(
     val player: PlayerPreferences = PlayerPreferences(),
     val gestures: GesturePreferences = GesturePreferences(),
     val subtitles: SubtitleStylePreferences = SubtitleStylePreferences(),
+    val equalizer: EqualizerPreferences = EqualizerPreferences(),
+    val visualEnhancer: VisualEnhancerPreferences = VisualEnhancerPreferences(),
+    val general: GeneralPreferences = GeneralPreferences(),
+    val vault: VaultPreferences = VaultPreferences(),
 )

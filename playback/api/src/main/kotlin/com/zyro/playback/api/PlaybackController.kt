@@ -60,6 +60,10 @@ interface PlaybackController {
 
     fun setAudioOnlyMode(enabled: Boolean)
 
+    fun setMuted(muted: Boolean) = Unit
+
+    fun toggleMute() = Unit
+
     fun setSleepTimer(durationMs: Long?)
 
     fun setAbRepeatPointA()

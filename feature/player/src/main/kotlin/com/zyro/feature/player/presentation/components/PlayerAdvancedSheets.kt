@@ -36,10 +36,12 @@ import com.zyro.core.designsystem.component.ZyroFilterPill
 import com.zyro.core.designsystem.component.ZyroListRow
 import com.zyro.core.designsystem.component.ZyroModalBottomSheet
 import com.zyro.core.designsystem.component.ZyroSecondaryButton
+import com.zyro.core.designsystem.component.ZyroSegmentedSelector
 import com.zyro.core.designsystem.component.ZyroSheetHeader
 import com.zyro.core.designsystem.component.ZyroSwitch
 import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
+import com.zyro.core.model.DecoderMode
 import com.zyro.core.model.SubtitleStylePreferences
 import com.zyro.core.model.VideoAspectRatioMode
 import com.zyro.playback.api.AbRepeatRange
@@ -272,10 +274,12 @@ fun SubtitleSheet(
 @Composable
 fun MorePlaybackOptionsSheet(
     aspectRatioMode: VideoAspectRatioMode,
+    decoderMode: DecoderMode,
     isAudioOnlyMode: Boolean,
     sleepTimerRemainingMs: Long?,
     abRepeat: AbRepeatRange,
     onSelectAspectRatio: (VideoAspectRatioMode) -> Unit,
+    onSelectDecoderMode: (DecoderMode) -> Unit,
     onToggleAudioOnly: (Boolean) -> Unit,
     onSetSleepTimer: (Long?) -> Unit,
     onSetPointA: () -> Unit,
@@ -309,6 +313,27 @@ fun MorePlaybackOptionsSheet(
                         )
                     },
                 )
+            }
+            item(key = "decoder_mode") {
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = ZyroTheme.spacing.lg,
+                        vertical = ZyroTheme.spacing.sm,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.sm),
+                ) {
+                    Text(
+                        text = "Decoder Engine",
+                        style = ZyroTheme.typography.bodyLarge,
+                        color = ZyroTheme.colors.textPrimary,
+                    )
+                    ZyroSegmentedSelector(
+                        options = DecoderMode.entries,
+                        selectedOption = decoderMode,
+                        optionLabel = { it.displayName },
+                        onOptionSelected = onSelectDecoderMode,
+                    )
+                }
             }
             item(key = "rotate_pip") {
                 Row(

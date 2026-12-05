@@ -817,6 +817,186 @@ object ZyroIcons {
         }
     }
 
+    val Cast: ImageVector by lazy {
+        strokedIcon("ZyroCast") {
+            moveTo(3f, 7.5f)
+            verticalLineTo(6f)
+            curveTo(3f, 4.9f, 3.9f, 4f, 5f, 4f)
+            horizontalLineTo(19f)
+            curveTo(20.1f, 4f, 21f, 4.9f, 21f, 6f)
+            verticalLineTo(17f)
+            curveTo(21f, 18.1f, 20.1f, 19f, 19f, 19f)
+            horizontalLineTo(14.5f)
+            moveTo(3f, 19.5f)
+            horizontalLineTo(3.5f)
+            moveTo(3f, 15.5f)
+            curveTo(5.2f, 15.5f, 7f, 17.3f, 7f, 19.5f)
+            moveTo(3f, 11.5f)
+            curveTo(7.4f, 11.5f, 11f, 15.1f, 11f, 19.5f)
+        }
+    }
+
+    val Equalizer: ImageVector by lazy {
+        strokedIcon("ZyroEqualizer") {
+            moveTo(6f, 19f)
+            verticalLineTo(13f)
+            moveTo(6f, 9f)
+            verticalLineTo(5f)
+            moveTo(4f, 11f)
+            horizontalLineTo(8f)
+            moveTo(12f, 19f)
+            verticalLineTo(15f)
+            moveTo(12f, 11f)
+            verticalLineTo(5f)
+            moveTo(10f, 13f)
+            horizontalLineTo(14f)
+            moveTo(18f, 19f)
+            verticalLineTo(11f)
+            moveTo(18f, 7f)
+            verticalLineTo(5f)
+            moveTo(16f, 9f)
+            horizontalLineTo(20f)
+        }
+    }
+
+    val Sparkles: ImageVector by lazy {
+        strokedIcon("ZyroSparkles") {
+            moveTo(12f, 3f)
+            lineTo(13.8f, 8.2f)
+            lineTo(19f, 10f)
+            lineTo(13.8f, 11.8f)
+            lineTo(12f, 17f)
+            lineTo(10.2f, 11.8f)
+            lineTo(5f, 10f)
+            lineTo(10.2f, 8.2f)
+            close()
+            moveTo(18.5f, 15f)
+            verticalLineTo(19f)
+            moveTo(16.5f, 17f)
+            horizontalLineTo(20.5f)
+        }
+    }
+
+    val Moon: ImageVector by lazy {
+        strokedIcon("ZyroMoon") {
+            moveTo(19.5f, 14.5f)
+            arcTo(7.5f, 7.5f, 0f, isMoreThanHalf = true, isPositiveArc = true, 10.5f, 4.5f)
+            arcTo(6f, 6f, 0f, isMoreThanHalf = false, isPositiveArc = false, 19.5f, 14.5f)
+            close()
+        }
+    }
+
+    val FlipHorizontal: ImageVector by lazy {
+        strokedIcon("ZyroFlipHorizontal") {
+            moveTo(12f, 4f)
+            verticalLineTo(20f)
+            moveTo(8f, 7f)
+            lineTo(3.5f, 12f)
+            lineTo(8f, 17f)
+            close()
+            moveTo(16f, 7f)
+            lineTo(20.5f, 12f)
+            lineTo(16f, 17f)
+            close()
+        }
+    }
+
+    val Camera: ImageVector by lazy {
+        strokedIcon("ZyroCamera") {
+            moveTo(4f, 8f)
+            horizontalLineTo(7.5f)
+            lineTo(9.2f, 5.5f)
+            horizontalLineTo(14.8f)
+            lineTo(16.5f, 8f)
+            horizontalLineTo(20f)
+            verticalLineTo(18.5f)
+            horizontalLineTo(4f)
+            close()
+            moveTo(12f, 9.8f)
+            arcTo(3.2f, 3.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 11.99f, 9.8f)
+            close()
+        }
+    }
+
+    val VolumeOff: ImageVector by lazy {
+        strokedIcon("ZyroVolumeOff") {
+            moveTo(4f, 9.5f)
+            horizontalLineTo(8f)
+            lineTo(13f, 5.5f)
+            verticalLineTo(18.5f)
+            lineTo(8f, 14.5f)
+            horizontalLineTo(4f)
+            close()
+            moveTo(16.5f, 9.5f)
+            lineTo(20.5f, 14.5f)
+            moveTo(20.5f, 9.5f)
+            lineTo(16.5f, 14.5f)
+        }
+    }
+
+    val Vault: ImageVector by lazy {
+        strokedIcon("ZyroVault") {
+            moveTo(12f, 3f)
+            lineTo(19f, 6f)
+            verticalLineTo(11.5f)
+            curveTo(19f, 16f, 16f, 19.4f, 12f, 21f)
+            curveTo(8f, 19.4f, 5f, 16f, 5f, 11.5f)
+            verticalLineTo(6f)
+            close()
+            moveTo(12f, 9.5f)
+            arcTo(1.7f, 1.7f, 0f, isMoreThanHalf = true, isPositiveArc = true, 11.99f, 9.5f)
+            close()
+            moveTo(12f, 13f)
+            verticalLineTo(15.8f)
+        }
+    }
+
+    val Globe: ImageVector by lazy {
+        strokedIcon("ZyroGlobe") {
+            moveTo(12f, 3f)
+            arcTo(9f, 9f, 0f, isMoreThanHalf = true, isPositiveArc = true, 11.99f, 3f)
+            close()
+            moveTo(3.5f, 12f)
+            horizontalLineTo(20.5f)
+            moveTo(12f, 3f)
+            curveTo(14.8f, 6f, 14.8f, 18f, 12f, 21f)
+            moveTo(12f, 3f)
+            curveTo(9.2f, 6f, 9.2f, 18f, 12f, 21f)
+        }
+    }
+
+    val HelpCircle: ImageVector by lazy {
+        strokedIcon("ZyroHelpCircle") {
+            moveTo(12f, 3f)
+            arcTo(9f, 9f, 0f, isMoreThanHalf = true, isPositiveArc = true, 11.99f, 3f)
+            close()
+            moveTo(9.5f, 9.2f)
+            curveTo(9.5f, 7.8f, 10.6f, 7f, 12f, 7f)
+            curveTo(13.4f, 7f, 14.5f, 7.9f, 14.5f, 9.2f)
+            curveTo(14.5f, 10.6f, 12f, 11.1f, 12f, 13f)
+            moveTo(12f, 16.5f)
+            verticalLineTo(17.2f)
+        }
+    }
+
+    val FileText: ImageVector by lazy {
+        strokedIcon("ZyroFileText") {
+            moveTo(6f, 3.5f)
+            horizontalLineTo(14.5f)
+            lineTo(18f, 7f)
+            verticalLineTo(20.5f)
+            horizontalLineTo(6f)
+            close()
+            moveTo(14.5f, 3.5f)
+            verticalLineTo(7f)
+            horizontalLineTo(18f)
+            moveTo(9f, 11.5f)
+            horizontalLineTo(15f)
+            moveTo(9f, 15.5f)
+            horizontalLineTo(15f)
+        }
+    }
+
     private fun strokedAndFilledPlaylist(): ImageVector = ImageVector.Builder(
         name = "ZyroPlaylistFilled",
         defaultWidth = 24.dp,

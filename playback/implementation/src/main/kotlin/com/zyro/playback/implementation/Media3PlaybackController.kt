@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import android.view.SurfaceView
+import android.view.TextureView
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
@@ -76,6 +77,7 @@ class Media3PlaybackController @Inject constructor(
     private var hasStartedPlayback = false
     private var currentError: PlaybackError? = null
     private var surfaceRef: WeakReference<SurfaceView>? = null
+    private var textureRef: WeakReference<TextureView>? = null
     private var tickerJob: Job? = null
     private var sleepTimerJob: Job? = null
     private val pendingActions = mutableListOf<(MediaController) -> Unit>()
@@ -390,6 +392,17 @@ class Media3PlaybackController @Inject constructor(
         }
     }
 
+    override fun setMuted(muted: Boolean) {
+        executeOnController { controller ->
+            controller.volume = if (muted) 0f else 1f
+            _state.update { it.copy(isMuted = muted) }
+        }
+    }
+
+    override fun toggleMute() {
+        setMuted(!_state.value.isMuted)
+    }
+
     override fun setSleepTimer(durationMs: Long?) {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
@@ -474,6 +487,7 @@ class Media3PlaybackController @Inject constructor(
 
     override fun attach(surfaceView: SurfaceView) {
         applicationScope.launch(mainDispatcher) {
+            textureRef = null
             surfaceRef = WeakReference(surfaceView)
             val controller = mediaController ?: return@launch
             if (controller.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
@@ -490,6 +504,29 @@ class Media3PlaybackController @Inject constructor(
             val controller = mediaController ?: return@launch
             if (controller.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
                 controller.clearVideoSurfaceView(surfaceView)
+            }
+        }
+    }
+
+    override fun attachTexture(textureView: TextureView) {
+        applicationScope.launch(mainDispatcher) {
+            surfaceRef = null
+            textureRef = WeakReference(textureView)
+            val controller = mediaController ?: return@launch
+            if (controller.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
+                controller.setVideoTextureView(textureView)
+            }
+        }
+    }
+
+    override fun detachTexture(textureView: TextureView) {
+        applicationScope.launch(mainDispatcher) {
+            if (textureRef?.get() === textureView) {
+                textureRef = null
+            }
+            val controller = mediaController ?: return@launch
+            if (controller.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
+                controller.clearVideoTextureView(textureView)
             }
         }
     }
@@ -526,10 +563,16 @@ class Media3PlaybackController @Inject constructor(
 
     private fun detachActiveSurface() {
         val activeSurface = surfaceRef?.get()
+        val activeTexture = textureRef?.get()
         surfaceRef = null
+        textureRef = null
         val controller = mediaController ?: return
-        if (activeSurface != null && controller.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
+        if (!controller.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) return
+        if (activeSurface != null) {
             controller.clearVideoSurfaceView(activeSurface)
+        }
+        if (activeTexture != null) {
+            controller.clearVideoTextureView(activeTexture)
         }
     }
 
@@ -575,6 +618,10 @@ class Media3PlaybackController @Inject constructor(
                         surfaceRef?.get()?.let { surface ->
                             if (connectedController.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
                                 connectedController.setVideoSurfaceView(surface)
+                            }
+                        } ?: textureRef?.get()?.let { texture ->
+                            if (connectedController.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
+                                connectedController.setVideoTextureView(texture)
                             }
                         }
                         val queued = pendingActions.toList()

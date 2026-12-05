@@ -168,16 +168,18 @@ private fun HomeTopHeader(
                 ZyroBrandMark(size = BRAND_MARK_SIZE_DP.dp)
             },
             actions = {
-                IconButton(
-                    onClick = { onEvent(HomeUiEvent.OnOpenSheet(HomeSheet.HISTORY)) },
-                    modifier = Modifier.semantics { contentDescription = "Playback history" },
-                ) {
-                    Icon(
-                        imageVector = ZyroIcons.History,
-                        contentDescription = null,
-                        tint = ZyroTheme.colors.textPrimary,
-                        modifier = Modifier.size(ZyroTheme.dimens.iconMd),
-                    )
+                if (uiState.showHistory) {
+                    IconButton(
+                        onClick = { onEvent(HomeUiEvent.OnOpenSheet(HomeSheet.HISTORY)) },
+                        modifier = Modifier.semantics { contentDescription = "Playback history" },
+                    ) {
+                        Icon(
+                            imageVector = ZyroIcons.History,
+                            contentDescription = null,
+                            tint = ZyroTheme.colors.textPrimary,
+                            modifier = Modifier.size(ZyroTheme.dimens.iconMd),
+                        )
+                    }
                 }
                 IconButton(
                     onClick = { onEvent(HomeUiEvent.OnRescanLibrary) },
@@ -261,7 +263,7 @@ private fun HomeContentList(
             }
         }
 
-        if (uiState.continueWatching.isNotEmpty() && !uiState.isSearchVisible) {
+        if (uiState.showHistory && uiState.continueWatching.isNotEmpty() && !uiState.isSearchVisible) {
             item(key = "continue_watching") {
                 ContinueWatchingSection(
                     items = uiState.continueWatching,

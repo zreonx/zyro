@@ -1,6 +1,8 @@
 package com.zyro.feature.player.presentation
 
+import android.graphics.Bitmap
 import android.view.SurfaceView
+import android.view.TextureView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,6 +23,8 @@ import com.zyro.core.designsystem.icon.ZyroIcons
 import com.zyro.core.designsystem.theme.ZyroTheme
 import com.zyro.core.designsystem.theme.rememberReducedMotion
 import com.zyro.feature.player.presentation.components.AudioTrackSheet
+import com.zyro.feature.player.presentation.components.CastSheet
+import com.zyro.feature.player.presentation.components.EqualizerSheet
 import com.zyro.feature.player.presentation.components.MorePlaybackOptionsSheet
 import com.zyro.feature.player.presentation.components.PlaybackQueueSheet
 import com.zyro.feature.player.presentation.components.PlaybackSpeedSheet
@@ -31,9 +35,10 @@ import com.zyro.feature.player.presentation.components.PlayerHudBanner
 import com.zyro.feature.player.presentation.components.SubtitleOverlay
 import com.zyro.feature.player.presentation.components.SubtitleSheet
 import com.zyro.feature.player.presentation.components.VideoSurfaceCanvas
+import com.zyro.feature.player.presentation.components.VisualEnhancerSheet
 import com.zyro.playback.api.PlaybackState
 
-private const val HUD_TOP_PADDING_DP = 76
+private const val HUD_TOP_PADDING_DP = 112
 
 @Composable
 fun PlayerScreen(
@@ -43,6 +48,9 @@ fun PlayerScreen(
     onSurfaceCreated: (SurfaceView) -> Unit,
     onSurfaceDisposed: (SurfaceView) -> Unit,
     modifier: Modifier = Modifier,
+    onTextureCreated: (TextureView) -> Unit = {},
+    onTextureDisposed: (TextureView) -> Unit = {},
+    onScreenshotCaptured: (Bitmap?) -> Unit = {},
     isInPipMode: Boolean = false,
     currentBrightness: Float = 0.5f,
     currentVolumeFraction: Float = 0.5f,
@@ -51,6 +59,8 @@ fun PlayerScreen(
     onPickExternalSubtitle: () -> Unit = {},
     onRotateScreen: () -> Unit = {},
     onEnterPip: () -> Unit = {},
+    externalDisplays: List<String> = emptyList(),
+    onOpenSystemCast: () -> Unit = {},
 ) {
     val playback = uiState.playbackState
 
@@ -66,8 +76,13 @@ fun PlayerScreen(
             isPlaying = playback.isPlaying,
             isAudioOnlyMode = playback.isAudioOnlyMode && !isInPipMode,
             mediaTitle = playback.currentItem?.title ?: "Audio Playback",
+            visualEnhancer = uiState.visualEnhancer,
+            captureTrigger = uiState.captureTrigger,
+            onScreenshotCaptured = onScreenshotCaptured,
             onSurfaceCreated = onSurfaceCreated,
             onSurfaceDisposed = onSurfaceDisposed,
+            onTextureCreated = onTextureCreated,
+            onTextureDisposed = onTextureDisposed,
         )
 
         SubtitleOverlay(
@@ -96,6 +111,8 @@ fun PlayerScreen(
             isInPipMode = isInPipMode,
             onEvent = onEvent,
             onBack = onBack,
+            onRotateScreen = onRotateScreen,
+            onEnterPip = onEnterPip,
         )
     }
 
@@ -106,6 +123,8 @@ fun PlayerScreen(
             onPickExternalSubtitle = onPickExternalSubtitle,
             onRotateScreen = onRotateScreen,
             onEnterPip = onEnterPip,
+            externalDisplays = externalDisplays,
+            onOpenSystemCast = onOpenSystemCast,
         )
     }
 }
@@ -116,6 +135,8 @@ private fun BoxScope.PlayerOverlays(
     isInPipMode: Boolean,
     onEvent: (PlayerUiEvent) -> Unit,
     onBack: () -> Unit,
+    onRotateScreen: () -> Unit,
+    onEnterPip: () -> Unit,
 ) {
     val playback = uiState.playbackState
 
@@ -148,6 +169,8 @@ private fun BoxScope.PlayerOverlays(
             uiState = uiState,
             onEvent = onEvent,
             onBack = onBack,
+            onRotateScreen = onRotateScreen,
+            onEnterPip = onEnterPip,
         )
     }
 
@@ -196,6 +219,8 @@ private fun PlayerActiveSheet(
     onPickExternalSubtitle: () -> Unit,
     onRotateScreen: () -> Unit,
     onEnterPip: () -> Unit,
+    externalDisplays: List<String>,
+    onOpenSystemCast: () -> Unit,
 ) {
     val playback = uiState.playbackState
     when (uiState.activeSheet) {
@@ -232,12 +257,29 @@ private fun PlayerActiveSheet(
             onFontSizeChanged = { onEvent(PlayerUiEvent.OnSetSubtitleFontSize(it)) },
             onDismiss = { onEvent(PlayerUiEvent.OnDismissSheet) },
         )
+        PlayerSheet.EQUALIZER -> EqualizerSheet(
+            prefs = uiState.equalizer,
+            onUpdate = { onEvent(PlayerUiEvent.OnUpdateEqualizer(it)) },
+            onDismiss = { onEvent(PlayerUiEvent.OnDismissSheet) },
+        )
+        PlayerSheet.VISUAL_ENHANCER -> VisualEnhancerSheet(
+            prefs = uiState.visualEnhancer,
+            onUpdate = { onEvent(PlayerUiEvent.OnUpdateVisualEnhancer(it)) },
+            onDismiss = { onEvent(PlayerUiEvent.OnDismissSheet) },
+        )
+        PlayerSheet.CAST -> CastSheet(
+            externalDisplays = externalDisplays,
+            onOpenSystemCast = onOpenSystemCast,
+            onDismiss = { onEvent(PlayerUiEvent.OnDismissSheet) },
+        )
         PlayerSheet.MORE -> MorePlaybackOptionsSheet(
             aspectRatioMode = uiState.aspectRatioMode,
+            decoderMode = uiState.playerPreferences.decoderMode,
             isAudioOnlyMode = playback.isAudioOnlyMode,
             sleepTimerRemainingMs = playback.sleepTimerRemainingMs,
             abRepeat = playback.abRepeat,
             onSelectAspectRatio = { onEvent(PlayerUiEvent.OnSelectAspectRatio(it)) },
+            onSelectDecoderMode = { onEvent(PlayerUiEvent.OnSelectDecoderMode(it)) },
             onToggleAudioOnly = { onEvent(PlayerUiEvent.OnSetAudioOnlyMode(it)) },
             onSetSleepTimer = { onEvent(PlayerUiEvent.OnSetSleepTimer(it)) },
             onSetPointA = { onEvent(PlayerUiEvent.OnSetAbRepeatA) },

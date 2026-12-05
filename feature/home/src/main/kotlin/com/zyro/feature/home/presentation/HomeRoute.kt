@@ -43,6 +43,16 @@ fun HomeRoute(
         )
     }
 
+    LaunchedEffect(uiState.isSettingsLoaded) {
+        if (uiState.isSettingsLoaded && !uiState.hasPromptedInitialPermission) {
+            val granted = MediaPermissions.hasVideoStoragePermission(context)
+            if (!granted) {
+                viewModel.onEvent(HomeUiEvent.OnMarkInitialPermissionPrompted)
+                permissionLauncher.launch(MediaPermissions.requiredVideoPermission())
+            }
+        }
+    }
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         val granted = MediaPermissions.hasVideoStoragePermission(context)
         if (granted != uiState.hasStoragePermission) {

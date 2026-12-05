@@ -8,9 +8,12 @@ import com.zyro.domain.media.VideoMedia
 enum class SettingsCategorySheet {
     NONE,
     PLAYER,
+    EQUALIZER,
+    VISUAL_ENHANCER,
     GESTURES,
     SUBTITLES,
-    HIDDEN_MEDIA,
+    VAULT,
+    GENERAL,
 }
 
 /**
@@ -22,6 +25,8 @@ data class SettingsUiState(
     val hiddenMedia: List<VideoMedia> = emptyList(),
     val isScanningLibrary: Boolean = false,
     val activeSheet: SettingsCategorySheet = SettingsCategorySheet.NONE,
+    val isVaultUnlocked: Boolean = false,
+    val vaultError: String? = null,
     val statusMessage: String? = null,
     val isLoaded: Boolean = false,
 ) {

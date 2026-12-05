@@ -20,6 +20,7 @@ data class PlaybackState(
     val subtitlesEnabled: Boolean = true,
     val subtitleSyncOffsetMs: Long = 0L,
     val isAudioOnlyMode: Boolean = false,
+    val isMuted: Boolean = false,
     val sleepTimerRemainingMs: Long? = null,
     val abRepeat: AbRepeatRange = AbRepeatRange(),
     val error: PlaybackError? = null,
