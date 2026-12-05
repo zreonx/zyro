@@ -14,6 +14,8 @@ object Media3MediaItemMapper {
     fun toMedia3Item(item: PlaybackMediaItem): MediaItem {
         val metadata = MediaMetadata.Builder()
             .setTitle(item.title)
+            .setDisplayTitle(item.title)
+            .setArtist("ZYRO")
             .build()
 
         return MediaItem.Builder()

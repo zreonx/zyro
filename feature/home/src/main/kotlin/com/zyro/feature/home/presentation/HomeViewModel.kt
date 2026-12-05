@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -68,7 +69,7 @@ class HomeViewModel @Inject constructor(
 
     val uiState: StateFlow<HomeUiState> = combine(
         libraryDataFlow,
-        observeAppSettings().map { it.general },
+        observeAppSettings().map { it.general }.distinctUntilChanged(),
         localState,
     ) { snapshot, generalPrefs, local ->
         val filteredSorted = MediaSortFilterEngine.apply(

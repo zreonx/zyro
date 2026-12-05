@@ -27,6 +27,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -224,6 +227,42 @@ private fun HomeContentList(
 ) {
     val reducedMotion = rememberReducedMotion()
     val searchAnimMs = if (reducedMotion) 0 else ZyroTheme.motion.fastMs
+    val gridRows = remember(uiState.videos) { uiState.videos.chunked(2) }
+    val currentSelectionMode by rememberUpdatedState(uiState.isSelectionMode)
+    val currentVideos by rememberUpdatedState(uiState.videos)
+    val currentContinueWatching by rememberUpdatedState(uiState.continueWatching)
+    val currentOnEvent by rememberUpdatedState(onEvent)
+    val currentOnPlay by rememberUpdatedState(onPlayVideoAndOpen)
+
+    val handleVideoClick = remember {
+        { video: VideoMedia ->
+            if (currentSelectionMode) {
+                currentOnEvent(HomeUiEvent.OnToggleSelection(video.id))
+            } else {
+                currentOnPlay(video, currentVideos)
+            }
+        }
+    }
+    val handleContinueClick = remember {
+        { video: VideoMedia ->
+            currentOnPlay(video, currentContinueWatching)
+        }
+    }
+    val handleLongClick = remember {
+        { video: VideoMedia ->
+            currentOnEvent(HomeUiEvent.OnToggleSelection(video.id))
+        }
+    }
+    val handleToggleFavorite = remember {
+        { video: VideoMedia ->
+            currentOnEvent(HomeUiEvent.OnToggleFavorite(video.id))
+        }
+    }
+    val handleOpenDetails = remember {
+        { video: VideoMedia ->
+            currentOnEvent(HomeUiEvent.OnOpenDetails(video))
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -235,7 +274,7 @@ private fun HomeContentList(
         ),
         verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xl),
     ) {
-        item(key = "search_input") {
+        item(key = "search_input", contentType = "search_input") {
             AnimatedVisibility(
                 visible = uiState.isSearchVisible,
                 enter = expandVertically(animationSpec = tween(searchAnimMs)) +
@@ -245,7 +284,7 @@ private fun HomeContentList(
             ) {
                 ZyroTextField(
                     value = uiState.searchQuery,
-                    onValueChange = { onEvent(HomeUiEvent.OnSearchQueryChanged(it)) },
+                    onValueChange = { currentOnEvent(HomeUiEvent.OnSearchQueryChanged(it)) },
                     placeholder = "Search videos or folders",
                     leadingIcon = ZyroIcons.Search,
                     imeAction = ImeAction.Search,
@@ -254,7 +293,7 @@ private fun HomeContentList(
         }
 
         if (!uiState.hasStoragePermission) {
-            item(key = "permission_banner") {
+            item(key = "permission_banner", contentType = "permission_banner") {
                 StoragePermissionCard(
                     onRequestPermission = onRequestStoragePermission,
                     onOpenPicker = onPickVideosClick,
@@ -264,29 +303,29 @@ private fun HomeContentList(
         }
 
         if (uiState.showHistory && uiState.continueWatching.isNotEmpty() && !uiState.isSearchVisible) {
-            item(key = "continue_watching") {
+            item(key = "continue_watching", contentType = "continue_watching") {
                 ContinueWatchingSection(
                     items = uiState.continueWatching,
                     thumbnailLoader = thumbnailLoader,
-                    onPlay = { video -> onPlayVideoAndOpen(video, uiState.continueWatching) },
+                    onPlay = handleContinueClick,
                 )
             }
         }
 
-        item(key = "library_controls") {
+        item(key = "library_controls", contentType = "library_controls") {
             LibraryControlsHeader(
                 videoCount = uiState.videos.size,
                 selectedFilter = uiState.selectedFilter,
                 viewMode = uiState.viewMode,
-                onSelectFilter = { onEvent(HomeUiEvent.OnFilterSelected(it)) },
-                onToggleViewMode = { onEvent(HomeUiEvent.OnToggleViewMode) },
-                onOpenSort = { onEvent(HomeUiEvent.OnOpenSheet(HomeSheet.SORT)) },
+                onSelectFilter = { currentOnEvent(HomeUiEvent.OnFilterSelected(it)) },
+                onToggleViewMode = { currentOnEvent(HomeUiEvent.OnToggleViewMode) },
+                onOpenSort = { currentOnEvent(HomeUiEvent.OnOpenSheet(HomeSheet.SORT)) },
                 onPickVideosClick = onPickVideosClick,
             )
         }
 
         if (uiState.videos.isEmpty()) {
-            item(key = "empty_library") {
+            item(key = "empty_library", contentType = "empty_library") {
                 ZyroEmptyState(
                     icon = ZyroIcons.FolderOpen,
                     title = if (uiState.searchQuery.isNotBlank()) {
@@ -301,7 +340,11 @@ private fun HomeContentList(
                 )
             }
         } else if (uiState.viewMode == LibraryViewMode.LIST) {
-            itemsIndexed(items = uiState.videos, key = { _, item -> item.id }) { index, video ->
+            itemsIndexed(
+                items = uiState.videos,
+                key = { _, item -> item.id },
+                contentType = { _, _ -> "video_list_row" },
+            ) { index, video ->
                 val selected = video.id in uiState.selectedIds
                 Column {
                     HomeVideoListItem(
@@ -309,16 +352,10 @@ private fun HomeContentList(
                         thumbnailLoader = thumbnailLoader,
                         isSelected = selected,
                         isSelectionMode = uiState.isSelectionMode,
-                        onClick = {
-                            if (uiState.isSelectionMode) {
-                                onEvent(HomeUiEvent.OnToggleSelection(video.id))
-                            } else {
-                                onPlayVideoAndOpen(video, uiState.videos)
-                            }
-                        },
-                        onLongClick = { onEvent(HomeUiEvent.OnToggleSelection(video.id)) },
-                        onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(video.id)) },
-                        onOpenDetails = { onEvent(HomeUiEvent.OnOpenDetails(video)) },
+                        onClick = { handleVideoClick(video) },
+                        onLongClick = { handleLongClick(video) },
+                        onToggleFavorite = { handleToggleFavorite(video) },
+                        onOpenDetails = { handleOpenDetails(video) },
                     )
                     if (index < uiState.videos.lastIndex) {
                         ZyroDivider(
@@ -329,8 +366,11 @@ private fun HomeContentList(
                 }
             }
         } else {
-            val rows = uiState.videos.chunked(2)
-            items(items = rows, key = { row -> row.joinToString("_") { it.id } }) { pair ->
+            items(
+                items = gridRows,
+                key = { row -> row.first().id },
+                contentType = { "video_grid_row" },
+            ) { pair ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
@@ -340,15 +380,9 @@ private fun HomeContentList(
                             video = video,
                             thumbnailLoader = thumbnailLoader,
                             isSelected = video.id in uiState.selectedIds,
-                            onClick = {
-                                if (uiState.isSelectionMode) {
-                                    onEvent(HomeUiEvent.OnToggleSelection(video.id))
-                                } else {
-                                    onPlayVideoAndOpen(video, uiState.videos)
-                                }
-                            },
-                            onLongClick = { onEvent(HomeUiEvent.OnToggleSelection(video.id)) },
-                            onOpenDetails = { onEvent(HomeUiEvent.OnOpenDetails(video)) },
+                            onClick = { handleVideoClick(video) },
+                            onLongClick = { handleLongClick(video) },
+                            onOpenDetails = { handleOpenDetails(video) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -434,7 +468,11 @@ private fun ContinueWatchingSection(
             subtitle = "Resume where you left off",
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md)) {
-            items(items = items, key = { it.id }) { video ->
+            items(
+                items = items,
+                key = { it.id },
+                contentType = { "continue_card" },
+            ) { video ->
                 ContinueWatchingCard(
                     video = video,
                     thumbnailLoader = thumbnailLoader,

@@ -22,9 +22,11 @@ fun HomeRoute(
     val context = LocalContext.current
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        viewModel.onEvent(HomeUiEvent.OnPermissionResult(granted))
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { _ ->
+        viewModel.onEvent(
+            HomeUiEvent.OnPermissionResult(MediaPermissions.hasVideoStoragePermission(context)),
+        )
     }
 
     val videoPickerLauncher = rememberLauncherForActivityResult(
@@ -45,10 +47,10 @@ fun HomeRoute(
 
     LaunchedEffect(uiState.isSettingsLoaded) {
         if (uiState.isSettingsLoaded && !uiState.hasPromptedInitialPermission) {
-            val granted = MediaPermissions.hasVideoStoragePermission(context)
-            if (!granted) {
-                viewModel.onEvent(HomeUiEvent.OnMarkInitialPermissionPrompted)
-                permissionLauncher.launch(MediaPermissions.requiredVideoPermission())
+            val missing = MediaPermissions.missingStartupPermissions(context)
+            viewModel.onEvent(HomeUiEvent.OnMarkInitialPermissionPrompted)
+            if (missing.isNotEmpty()) {
+                permissionLauncher.launch(missing)
             }
         }
     }
@@ -65,7 +67,13 @@ fun HomeRoute(
         thumbnailLoader = viewModel.thumbnailLoader,
         onEvent = viewModel::onEvent,
         onRequestStoragePermission = {
-            permissionLauncher.launch(MediaPermissions.requiredVideoPermission())
+            val missing = MediaPermissions.missingStartupPermissions(context)
+            val toRequest = if (missing.isNotEmpty()) {
+                missing
+            } else {
+                arrayOf(MediaPermissions.requiredVideoPermission())
+            }
+            permissionLauncher.launch(toRequest)
         },
         onPickVideosClick = { videoPickerLauncher.launch(arrayOf("video/*")) },
         onPlayVideoAndOpen = { video, queueSource ->

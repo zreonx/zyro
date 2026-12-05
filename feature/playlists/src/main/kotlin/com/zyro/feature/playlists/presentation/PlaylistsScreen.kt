@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zyro.core.common.media.VideoThumbnailLoader
-import com.zyro.core.designsystem.component.ZyroCard
 import com.zyro.core.designsystem.component.ZyroDivider
 import com.zyro.core.designsystem.component.ZyroEmptyState
 import com.zyro.core.designsystem.component.ZyroIconBadge
@@ -175,7 +174,7 @@ private fun PlaylistListContent(
         verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
         if (playlists.isEmpty()) {
-            item(key = "empty_playlists") {
+            item(key = "empty_playlists", contentType = "empty_playlists") {
                 ZyroEmptyState(
                     icon = ZyroIcons.Playlist,
                     title = "No playlists yet",
@@ -185,59 +184,61 @@ private fun PlaylistListContent(
                 )
             }
         } else {
-            item(key = "playlists_card") {
-                ZyroCard(contentPadding = PaddingValues(0.dp)) {
-                    playlists.forEachIndexed { index, playlist ->
-                        ZyroListRow(
-                            title = playlist.name,
-                            subtitle = "${playlist.itemCount} videos",
-                            leadingContent = {
-                                ZyroIconBadge(
-                                    icon = ZyroIcons.Playlist,
-                                    size = PLAYLIST_BADGE_SIZE_DP.dp,
-                                    containerColor = ZyroTheme.colors.accentContainer,
-                                    iconTint = ZyroTheme.colors.accent,
-                                )
-                            },
-                            trailing = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(
-                                        onClick = {
-                                            onEvent(PlaylistsUiEvent.OnShowRenameDialog(playlist))
-                                        },
-                                    ) {
-                                        Icon(
-                                            imageVector = ZyroIcons.Edit,
-                                            contentDescription = "Rename playlist",
-                                            tint = ZyroTheme.colors.textSecondary,
-                                            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            onEvent(PlaylistsUiEvent.OnDeletePlaylist(playlist.id))
-                                        },
-                                    ) {
-                                        Icon(
-                                            imageVector = ZyroIcons.Trash,
-                                            contentDescription = "Delete playlist",
-                                            tint = ZyroTheme.colors.textSecondary,
-                                            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
-                                        )
-                                    }
+            itemsIndexed(
+                items = playlists,
+                key = { _, playlist -> playlist.id },
+                contentType = { _, _ -> "playlist_row" },
+            ) { index, playlist ->
+                Column {
+                    ZyroListRow(
+                        title = playlist.name,
+                        subtitle = "${playlist.itemCount} videos",
+                        leadingContent = {
+                            ZyroIconBadge(
+                                icon = ZyroIcons.Playlist,
+                                size = PLAYLIST_BADGE_SIZE_DP.dp,
+                                containerColor = ZyroTheme.colors.accentContainer,
+                                iconTint = ZyroTheme.colors.accent,
+                            )
+                        },
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        onEvent(PlaylistsUiEvent.OnShowRenameDialog(playlist))
+                                    },
+                                ) {
                                     Icon(
-                                        imageVector = ZyroIcons.ChevronRight,
-                                        contentDescription = null,
-                                        tint = ZyroTheme.colors.textTertiary,
+                                        imageVector = ZyroIcons.Edit,
+                                        contentDescription = "Rename playlist",
+                                        tint = ZyroTheme.colors.textSecondary,
                                         modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
                                     )
                                 }
-                            },
-                            onClick = { onEvent(PlaylistsUiEvent.OnOpenPlaylist(playlist.id)) },
-                        )
-                        if (index < playlists.lastIndex) {
-                            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
-                        }
+                                IconButton(
+                                    onClick = {
+                                        onEvent(PlaylistsUiEvent.OnDeletePlaylist(playlist.id))
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = ZyroIcons.Trash,
+                                        contentDescription = "Delete playlist",
+                                        tint = ZyroTheme.colors.textSecondary,
+                                        modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+                                    )
+                                }
+                                Icon(
+                                    imageVector = ZyroIcons.ChevronRight,
+                                    contentDescription = null,
+                                    tint = ZyroTheme.colors.textTertiary,
+                                    modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+                                )
+                            }
+                        },
+                        onClick = { onEvent(PlaylistsUiEvent.OnOpenPlaylist(playlist.id)) },
+                    )
+                    if (index < playlists.lastIndex) {
+                        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
                     }
                 }
             }
@@ -262,7 +263,7 @@ private fun PlaylistDetailContent(
         ),
     ) {
         if (detail.items.isEmpty()) {
-            item(key = "empty_detail") {
+            item(key = "empty_detail", contentType = "empty_detail") {
                 ZyroEmptyState(
                     icon = ZyroIcons.Playlist,
                     title = "Playlist is empty",
@@ -273,6 +274,7 @@ private fun PlaylistDetailContent(
             itemsIndexed(
                 items = detail.items,
                 key = { _, item -> item.id },
+                contentType = { _, _ -> "playlist_video_row" },
             ) { index, video ->
                 Column {
                     Row(

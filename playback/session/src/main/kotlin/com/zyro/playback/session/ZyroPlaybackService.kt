@@ -10,6 +10,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.zyro.core.model.DecoderMode
@@ -31,6 +32,7 @@ private const val MIN_BUFFER_MS = 15_000
 private const val MAX_BUFFER_MS = 50_000
 private const val BUFFER_FOR_PLAYBACK_MS = 500
 private const val BUFFER_AFTER_REBUFFER_MS = 1_000
+private const val PLAYBACK_NOTIFICATION_CHANNEL_ID = "zyro_playback_channel"
 
 /**
  * Background-capable Media3 [MediaSessionService] owning the high-performance all-format [ExoPlayer].
@@ -111,6 +113,15 @@ class ZyroPlaybackService : MediaSessionService() {
                     audioEffectsEngine.applyPreferences(eqPrefs)
                 }
         }
+
+        val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
+            .setChannelId(PLAYBACK_NOTIFICATION_CHANNEL_ID)
+            .setChannelName(R.string.zyro_playback_notification_channel_name)
+            .build()
+            .apply {
+                setSmallIcon(R.drawable.ic_zyro_notification)
+            }
+        setMediaNotificationProvider(notificationProvider)
 
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(pendingIntentProvider.createPlayerPendingIntent())

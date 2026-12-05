@@ -1,13 +1,13 @@
 package com.zyro.core.designsystem.theme
 
+import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 
 private const val DEFAULT_ANIMATOR_SCALE = 1f
 private const val DISABLED_ANIMATOR_SCALE = 0f
@@ -39,20 +39,22 @@ data class ZyroMotion(
 
 val LocalZyroMotion = staticCompositionLocalOf { ZyroMotion() }
 
+val LocalReducedMotion = staticCompositionLocalOf { false }
+
+internal fun readSystemReducedMotion(context: Context): Boolean {
+    val scale = runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            DEFAULT_ANIMATOR_SCALE,
+        )
+    }.getOrDefault(DEFAULT_ANIMATOR_SCALE)
+    return scale <= DISABLED_ANIMATOR_SCALE
+}
+
 /**
  * Returns true when the user has disabled system animations via accessibility settings.
  */
 @Composable
-fun rememberReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        val scale = runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                DEFAULT_ANIMATOR_SCALE,
-            )
-        }.getOrDefault(DEFAULT_ANIMATOR_SCALE)
-        scale <= DISABLED_ANIMATOR_SCALE
-    }
-}
+@ReadOnlyComposable
+fun rememberReducedMotion(): Boolean = LocalReducedMotion.current

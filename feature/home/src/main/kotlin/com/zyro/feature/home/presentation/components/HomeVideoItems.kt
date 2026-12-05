@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,6 +97,9 @@ fun HomeVideoListItem(
     modifier: Modifier = Modifier,
 ) {
     val bgColor = if (isSelected) ZyroTheme.colors.accentContainer else Color.Transparent
+    val metadataText = remember(video.folderName, video.sizeBytes) {
+        "${video.folderName} • ${FileSizeFormatter.formatBytes(video.sizeBytes)}"
+    }
 
     Row(
         modifier = modifier
@@ -144,7 +148,7 @@ fun HomeVideoListItem(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${video.folderName} • ${FileSizeFormatter.formatBytes(video.sizeBytes)}",
+                text = metadataText,
                 style = ZyroTheme.typography.caption,
                 color = ZyroTheme.colors.textSecondary,
                 maxLines = 1,
@@ -193,6 +197,9 @@ fun HomeVideoGridItem(
 ) {
     val borderColor = if (isSelected) ZyroTheme.colors.accent else ZyroTheme.colors.borderSubtle
     val bgColor = if (isSelected) ZyroTheme.colors.accentContainer else ZyroTheme.colors.surface
+    val metadataText = remember(video.folderName, video.sizeBytes) {
+        "${video.folderName} • ${FileSizeFormatter.formatBytes(video.sizeBytes)}"
+    }
 
     Column(
         modifier = modifier
@@ -238,7 +245,7 @@ fun HomeVideoGridItem(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${video.folderName} • ${FileSizeFormatter.formatBytes(video.sizeBytes)}",
+                    text = metadataText,
                     style = ZyroTheme.typography.caption,
                     color = ZyroTheme.colors.textSecondary,
                     maxLines = 1,

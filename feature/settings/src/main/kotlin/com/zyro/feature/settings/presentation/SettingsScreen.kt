@@ -52,7 +52,7 @@ private const val SETTINGS_ICON_SIZE_DP = 18
 private const val CHEVRON_ICON_SIZE_DP = 18
 private const val PERCENT_MULTIPLIER = 100
 private const val BASE_VOLUME_PERCENT = 100
-private const val APP_VERSION_NAME = "2.0.0"
+private const val APP_VERSION_NAME = "2.0.1"
 
 @Composable
 fun SettingsScreen(

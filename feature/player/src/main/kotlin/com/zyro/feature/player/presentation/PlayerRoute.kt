@@ -19,6 +19,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zyro.core.common.media.MediaPermissions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,6 +41,10 @@ private const val MIN_BRIGHTNESS = 0.05f
 private const val FALLBACK_MAX_VOLUME = 15
 private const val FALLBACK_CUR_VOLUME = 7
 private const val SCREENSHOT_QUALITY = 95
+
+private object NotificationPromptTracker {
+    var prompted: Boolean = false
+}
 
 @Composable
 fun PlayerRoute(
@@ -85,6 +91,8 @@ fun PlayerRoute(
             )
         }
     }
+
+    NotificationPermissionPromptEffect(context = context)
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (!isInPipMode) {
@@ -227,3 +235,22 @@ private fun queryFileName(context: Context, uri: android.net.Uri): String? = run
         if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
     }
 }.getOrNull()
+
+@Composable
+private fun NotificationPermissionPromptEffect(context: Context) {
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { _ -> }
+
+    LaunchedEffect(Unit) {
+        val notificationPermission = MediaPermissions.notificationPermission()
+        if (
+            notificationPermission != null &&
+            !MediaPermissions.hasNotificationPermission(context) &&
+            !NotificationPromptTracker.prompted
+        ) {
+            NotificationPromptTracker.prompted = true
+            notificationPermissionLauncher.launch(notificationPermission)
+        }
+    }
+}

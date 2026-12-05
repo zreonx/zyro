@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +30,6 @@ import com.zyro.core.common.media.FileSizeFormatter
 import com.zyro.core.common.media.VideoThumbnailLoader
 import com.zyro.core.common.playback.TimeFormatter
 import com.zyro.core.designsystem.component.ZyroBadge
-import com.zyro.core.designsystem.component.ZyroCard
 import com.zyro.core.designsystem.component.ZyroDivider
 import com.zyro.core.designsystem.component.ZyroEmptyState
 import com.zyro.core.designsystem.component.ZyroIconBadge
@@ -153,7 +153,7 @@ private fun FoldersListContent(
         verticalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.md),
     ) {
         if (folders.isEmpty()) {
-            item(key = "empty_folders") {
+            item(key = "empty_folders", contentType = "empty_folders") {
                 ZyroEmptyState(
                     icon = ZyroIcons.Folder,
                     title = "No video folders indexed",
@@ -164,59 +164,63 @@ private fun FoldersListContent(
                 )
             }
         } else {
-            item(key = "folders_card") {
-                ZyroCard(contentPadding = PaddingValues(0.dp)) {
-                    folders.forEachIndexed { index, folder ->
-                        val isSaf = folder.sourceType == MediaSourceType.SAF
-                        val duration = TimeFormatter.formatDuration(folder.totalDurationMs)
-                        ZyroListRow(
-                            title = folder.name,
-                            subtitle = "${folder.itemCount} videos • $duration",
-                            leadingContent = {
-                                ZyroIconBadge(
-                                    icon = ZyroIcons.Folder,
-                                    size = FOLDER_BADGE_SIZE_DP.dp,
-                                    containerColor = if (isSaf) {
-                                        ZyroTheme.colors.accentContainer
-                                    } else {
-                                        ZyroTheme.colors.surfaceSubtle
-                                    },
-                                    iconTint = if (isSaf) {
-                                        ZyroTheme.colors.accent
-                                    } else {
-                                        ZyroTheme.colors.textSecondary
-                                    },
-                                )
-                            },
-                            trailing = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
-                                ) {
-                                    if (isSaf) {
-                                        ZyroBadge(text = "SAF")
-                                        IconButton(onClick = { onRemoveSafFolder(folder.id) }) {
-                                            Icon(
-                                                imageVector = ZyroIcons.Trash,
-                                                contentDescription = "Remove SAF folder",
-                                                tint = ZyroTheme.colors.textSecondary,
-                                                modifier = Modifier.size(FOLDER_TRASH_ICON_DP.dp),
-                                            )
-                                        }
+            itemsIndexed(
+                items = folders,
+                key = { _, folder -> folder.id },
+                contentType = { _, _ -> "folder_row" },
+            ) { index, folder ->
+                val isSaf = folder.sourceType == MediaSourceType.SAF
+                val subtitle = remember(folder.itemCount, folder.totalDurationMs) {
+                    "${folder.itemCount} videos • ${TimeFormatter.formatDuration(folder.totalDurationMs)}"
+                }
+                Column {
+                    ZyroListRow(
+                        title = folder.name,
+                        subtitle = subtitle,
+                        leadingContent = {
+                            ZyroIconBadge(
+                                icon = ZyroIcons.Folder,
+                                size = FOLDER_BADGE_SIZE_DP.dp,
+                                containerColor = if (isSaf) {
+                                    ZyroTheme.colors.accentContainer
+                                } else {
+                                    ZyroTheme.colors.surfaceSubtle
+                                },
+                                iconTint = if (isSaf) {
+                                    ZyroTheme.colors.accent
+                                } else {
+                                    ZyroTheme.colors.textSecondary
+                                },
+                            )
+                        },
+                        trailing = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(ZyroTheme.spacing.xs),
+                            ) {
+                                if (isSaf) {
+                                    ZyroBadge(text = "SAF")
+                                    IconButton(onClick = { onRemoveSafFolder(folder.id) }) {
+                                        Icon(
+                                            imageVector = ZyroIcons.Trash,
+                                            contentDescription = "Remove SAF folder",
+                                            tint = ZyroTheme.colors.textSecondary,
+                                            modifier = Modifier.size(FOLDER_TRASH_ICON_DP.dp),
+                                        )
                                     }
-                                    Icon(
-                                        imageVector = ZyroIcons.ChevronRight,
-                                        contentDescription = null,
-                                        tint = ZyroTheme.colors.textTertiary,
-                                        modifier = Modifier.size(CHEVRON_ICON_DP.dp),
-                                    )
                                 }
-                            },
-                            onClick = { onSelectFolder(folder) },
-                        )
-                        if (index < folders.lastIndex) {
-                            ZyroDivider(color = ZyroTheme.colors.borderSubtle)
-                        }
+                                Icon(
+                                    imageVector = ZyroIcons.ChevronRight,
+                                    contentDescription = null,
+                                    tint = ZyroTheme.colors.textTertiary,
+                                    modifier = Modifier.size(CHEVRON_ICON_DP.dp),
+                                )
+                            }
+                        },
+                        onClick = { onSelectFolder(folder) },
+                    )
+                    if (index < folders.lastIndex) {
+                        ZyroDivider(color = ZyroTheme.colors.borderSubtle)
                     }
                 }
             }
@@ -240,7 +244,7 @@ private fun FolderVideosList(
         ),
     ) {
         if (videos.isEmpty()) {
-            item(key = "empty_folder_videos") {
+            item(key = "empty_folder_videos", contentType = "empty_folder_videos") {
                 ZyroEmptyState(
                     icon = ZyroIcons.FolderOpen,
                     title = "No visible videos in folder",
@@ -248,7 +252,14 @@ private fun FolderVideosList(
                 )
             }
         } else {
-            itemsIndexed(items = videos, key = { _, item -> item.id }) { index, video ->
+            itemsIndexed(
+                items = videos,
+                key = { _, item -> item.id },
+                contentType = { _, _ -> "folder_video_row" },
+            ) { index, video ->
+                val formattedSize = remember(video.sizeBytes) {
+                    FileSizeFormatter.formatBytes(video.sizeBytes)
+                }
                 Column {
                     Row(
                         modifier = Modifier
@@ -282,7 +293,7 @@ private fun FolderVideosList(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = FileSizeFormatter.formatBytes(video.sizeBytes),
+                                text = formattedSize,
                                 style = ZyroTheme.typography.caption,
                                 color = ZyroTheme.colors.textSecondary,
                             )

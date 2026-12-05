@@ -2,6 +2,7 @@ package com.zyro.core.designsystem.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -12,7 +13,30 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+
+private val DefaultZyroSpacing = ZyroSpacing()
+private val DefaultZyroShapes = ZyroShapes()
+private val DefaultZyroMotion = ZyroMotion()
+private val DefaultZyroDimens = ZyroDimens()
+
+private val DefaultMaterialTypography = Typography(
+    displaySmall = ZyroDefaultTypography.display,
+    headlineMedium = ZyroDefaultTypography.heading,
+    titleMedium = ZyroDefaultTypography.title,
+    bodyLarge = ZyroDefaultTypography.bodyLarge,
+    bodyMedium = ZyroDefaultTypography.body,
+    labelLarge = ZyroDefaultTypography.label,
+    bodySmall = ZyroDefaultTypography.caption,
+)
+
+private val DefaultMaterialShapes = Shapes(
+    small = DefaultZyroShapes.sm,
+    medium = DefaultZyroShapes.md,
+    large = DefaultZyroShapes.lg,
+    extraLarge = DefaultZyroShapes.xl,
+)
 
 /**
  * Entry point for accessing ZYRO design tokens inside Compose.
@@ -55,32 +79,58 @@ fun ZyroTheme(
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val baseColors = if (darkTheme) ZyroDarkColors else ZyroLightColors
-    val resolvedColors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val context = LocalContext.current
-        val dynamicScheme = if (darkTheme) {
-            dynamicDarkColorScheme(context)
-        } else {
-            dynamicLightColorScheme(context)
-        }
-        // Adapt accent tokens to Android dynamic color while preserving ZYRO's neutral surfaces.
-        baseColors.copy(
-            accent = dynamicScheme.primary,
-            onAccent = dynamicScheme.onPrimary,
-            accentContainer = dynamicScheme.primaryContainer,
-            onAccentContainer = dynamicScheme.onPrimaryContainer,
-        )
-    } else {
-        baseColors
+    val context = LocalContext.current
+    val reducedMotion = remember(context) { readSystemReducedMotion(context) }
+    val resolvedColors = remember(darkTheme, dynamicColor, context) {
+        resolveThemeColors(context, darkTheme, dynamicColor)
+    }
+    val materialColorScheme = remember(resolvedColors) {
+        buildMaterialColorScheme(resolvedColors)
     }
 
-    val typography = ZyroDefaultTypography
-    val spacing = ZyroSpacing()
-    val shapes = ZyroShapes()
-    val motion = ZyroMotion()
-    val dimens = ZyroDimens()
+    CompositionLocalProvider(
+        LocalZyroColors provides resolvedColors,
+        LocalZyroTypography provides ZyroDefaultTypography,
+        LocalZyroSpacing provides DefaultZyroSpacing,
+        LocalZyroShapes provides DefaultZyroShapes,
+        LocalZyroMotion provides DefaultZyroMotion,
+        LocalZyroDimens provides DefaultZyroDimens,
+        LocalReducedMotion provides reducedMotion,
+    ) {
+        MaterialTheme(
+            colorScheme = materialColorScheme,
+            typography = DefaultMaterialTypography,
+            shapes = DefaultMaterialShapes,
+            content = content,
+        )
+    }
+}
 
-    val materialColorScheme = if (resolvedColors.isDark) {
+private fun resolveThemeColors(
+    context: android.content.Context,
+    darkTheme: Boolean,
+    dynamicColor: Boolean,
+): ZyroColors {
+    val baseColors = if (darkTheme) ZyroDarkColors else ZyroLightColors
+    if (!dynamicColor || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        return baseColors
+    }
+    val dynamicScheme = if (darkTheme) {
+        dynamicDarkColorScheme(context)
+    } else {
+        dynamicLightColorScheme(context)
+    }
+    // Adapt accent tokens to Android dynamic color while preserving ZYRO's neutral surfaces.
+    return baseColors.copy(
+        accent = dynamicScheme.primary,
+        onAccent = dynamicScheme.onPrimary,
+        accentContainer = dynamicScheme.primaryContainer,
+        onAccentContainer = dynamicScheme.onPrimaryContainer,
+    )
+}
+
+private fun buildMaterialColorScheme(resolvedColors: ZyroColors): ColorScheme =
+    if (resolvedColors.isDark) {
         darkColorScheme(
             primary = resolvedColors.accent,
             onPrimary = resolvedColors.onAccent,
@@ -113,37 +163,3 @@ fun ZyroTheme(
             error = resolvedColors.error,
         )
     }
-
-    val materialTypography = Typography(
-        displaySmall = typography.display,
-        headlineMedium = typography.heading,
-        titleMedium = typography.title,
-        bodyLarge = typography.bodyLarge,
-        bodyMedium = typography.body,
-        labelLarge = typography.label,
-        bodySmall = typography.caption,
-    )
-
-    val materialShapes = Shapes(
-        small = shapes.sm,
-        medium = shapes.md,
-        large = shapes.lg,
-        extraLarge = shapes.xl,
-    )
-
-    CompositionLocalProvider(
-        LocalZyroColors provides resolvedColors,
-        LocalZyroTypography provides typography,
-        LocalZyroSpacing provides spacing,
-        LocalZyroShapes provides shapes,
-        LocalZyroMotion provides motion,
-        LocalZyroDimens provides dimens,
-    ) {
-        MaterialTheme(
-            colorScheme = materialColorScheme,
-            typography = materialTypography,
-            shapes = materialShapes,
-            content = content,
-        )
-    }
-}
